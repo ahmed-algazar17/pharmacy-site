@@ -16,6 +16,9 @@ loadProducts()
               const addToCartButtons = document.querySelectorAll(".btn_add_cart")
 
               addToCartButtons.forEach(button => {
+                     // Skip buttons already bound by category.js / product.js
+                     if (button.dataset.bound) return
+                     button.dataset.bound = "1"
                      button.addEventListener("click", (event) => {
                             const productId = event.target.getAttribute('data-id')
                             const selecetedproduct = data.find(product => product.id == productId)
@@ -158,6 +161,8 @@ loadProducts()
        .then(data => {
               const addToFavoriteButtons = document.querySelectorAll('.icon_product')
               addToFavoriteButtons.forEach(button => {
+                     if (button.dataset.bound) return
+                     button.dataset.bound = "1"
                      button.addEventListener("click" , (event) => {
                             const productId = event.target.getAttribute('data-id')
                             const selecetedproduct = data.find(product => product.id == productId)
@@ -176,6 +181,7 @@ loadProducts()
 
 function addToFavorite(product){
        let favorite = JSON.parse(localStorage.getItem('favorite')) || []
+       if (favorite.some(item => item.id === product.id)) return
        favorite.push({ ...product })
        localStorage.setItem('favorite' , JSON.stringify(favorite))
        updatefavorite()
@@ -232,6 +238,50 @@ function updateButtonsState(productId) {
 updatefavorite()
 
 /* start search*/
+
+// Home-page search: sends the visitor to the matching category page with
+// the query pre-filled in that page's filter box.
+(function () {
+       const searchInput = document.getElementById("searchInput")
+       const searchBtn = document.getElementById("searchBtn")
+       if (!searchInput || !searchBtn) return
+
+       function goToCategory(category, query) {
+              const page = category === "cosmetics" ? "cosmetics.html" : "drugs.html"
+              window.location.href = page + (query ? "?search=" + encodeURIComponent(query) : "")
+       }
+
+       function runSearch() {
+              const query = searchInput.value.trim()
+              const select = document.getElementById("category")
+              const chosen = select ? select.value : "All category"
+
+              if (chosen === "DRUGS") return goToCategory("drugs", query)
+              if (chosen === "COSMOTICS") return goToCategory("cosmetics", query)
+              if (!query) return goToCategory("drugs", "")
+
+              // "All category": find which category the first match lives in.
+              fetch(window.API_BASE + "/api/products?search=" + encodeURIComponent(query))
+                     .then(response => {
+                            if (!response.ok) throw new Error("search failed")
+                            return response.json()
+                     })
+                     .catch(() => loadProducts().then(data => data.filter(product =>
+                            (product.trade_name || "").toLowerCase().includes(query.toLowerCase()))))
+                     .then(results => {
+                            if (!results.length) {
+                                   alert("No products found for \"" + query + "\"")
+                                   return
+                            }
+                            goToCategory(results[0].category, query)
+                     })
+       }
+
+       searchBtn.addEventListener("click", runSearch)
+       searchInput.addEventListener("keydown", (event) => {
+              if (event.key === "Enter") runSearch()
+       })
+})()
 
 /* end search */
 
