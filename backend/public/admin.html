@@ -67,6 +67,21 @@
       <p id="ordersEmpty"></p>
     </div>
 
+    <!-- Messages -->
+    <div class="card">
+      <h2>Messages</h2>
+      <button id="refreshMessages">Refresh</button>
+      <div style="overflow-x:auto; margin-top:12px;">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Type</th><th>Name</th><th>Email</th><th>Message</th><th>Date</th></tr>
+          </thead>
+          <tbody id="messagesBody"></tbody>
+        </table>
+      </div>
+      <p id="messagesEmpty"></p>
+    </div>
+
     <!-- Products -->
     <div class="card">
       <h2>Products</h2>
@@ -120,6 +135,7 @@ function showAdmin() {
   document.getElementById('logoutBtn').classList.remove('hidden');
   loadOrders();
   loadProducts();
+  loadMessages();
 }
 
 function logout() {
@@ -196,6 +212,25 @@ async function loadOrders() {
   }
 }
 document.getElementById('refreshOrders').addEventListener('click', loadOrders);
+
+// --- Messages ---
+async function loadMessages() {
+  const body = document.getElementById('messagesBody');
+  const empty = document.getElementById('messagesEmpty');
+  body.innerHTML = '';
+  try {
+    const messages = await api('/api/admin/messages');
+    empty.textContent = messages.length ? '' : 'No messages yet.';
+    for (const m of messages) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${m.id}</td><td>${m.type}</td><td>${m.name || ''}</td><td>${m.email}</td><td>${m.message || ''}</td><td>${m.created_at}</td>`;
+      body.appendChild(tr);
+    }
+  } catch (ex) {
+    empty.textContent = ex.message;
+  }
+}
+document.getElementById('refreshMessages').addEventListener('click', loadMessages);
 
 // --- Products ---
 async function loadProducts() {

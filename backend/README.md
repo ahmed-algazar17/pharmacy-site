@@ -54,6 +54,7 @@ The server starts on **http://localhost:3000** by default:
 |---|---|---|
 | POST | `/api/orders` | Create an order (guest checkout works; send the token too if logged in). Body: `{ name, phone, address, email?, payment_method?, items: [{ id, quantity }] }`. Prices and the total are calculated on the server from the database; a flat 25 EGP shipping fee is added. |
 | GET | `/api/orders/mine` | Orders of the signed-in user |
+| POST | `/api/contact` | Store a contact-form message or newsletter signup. Body: `{ type: 'contact' \| 'newsletter', name, email, message }` (newsletter only needs `email`) |
 
 Order statuses: `pending → confirmed → preparing → shipped → delivered`, or `cancelled`.
 
@@ -66,6 +67,7 @@ Order statuses: `pending → confirmed → preparing → shipped → delivered`,
 | POST | `/api/admin/products` | Add a product |
 | PUT | `/api/admin/products/:id` | Edit a product |
 | DELETE | `/api/admin/products/:id` | Delete a product |
+| GET | `/api/admin/messages` | Contact / newsletter messages (also shown in the admin page) |
 
 ## Deployment notes
 

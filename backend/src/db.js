@@ -55,6 +55,15 @@ CREATE TABLE IF NOT EXISTS orders (
   status         TEXT NOT NULL DEFAULT 'pending',
   created_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS messages (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  type       TEXT NOT NULL DEFAULT 'contact',   -- 'contact' | 'newsletter'
+  name       TEXT DEFAULT '',
+  email      TEXT NOT NULL,
+  message    TEXT DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `);
 
 // Seed products from the site's items_home.json on first run.

@@ -3,7 +3,7 @@
 
 <head>
     <title>DR / ESRAA ELALFY PHARMACY</title>
-    <link rel="icon" href="images/logo2.jpg">
+    <link rel="icon" href="images/logo2.png">
     <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
 
     <!-- Link Swiper's CSS -->
@@ -156,7 +156,7 @@ transform: scale(1.03);
                 <p class="price_cart_total">50EG</p>
             </div>
             <div class="bottom_cart">
-                <a href="#" class="btn_cart btn">Checkout</a>
+                <a href="checkout.html" class="btn_cart btn">Checkout</a>
                 <span onclick="open_close_cart()" class="btn_cart trans_bg btn">Shop More</span>
             </div>
 
@@ -223,19 +223,20 @@ transform: scale(1.03);
                     <p><i class="fa-solid fa-phone"></i> +20 1028491544</p>
                     <p><i class="fa-solid fa-envelope"></i> info@esraa-pharmacy.com</p>
                     <div class="social-icons">
-                        <a href="#"><i class="fa-solid fa-phone"></i></a>
-                        <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
-                        <a href="#"><i class="fa-brands fa-whatsapp"></i></a>
-                        <a href="#"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="tel:+201028491544"><i class="fa-solid fa-phone"></i></a>
+                        <a href="https://www.facebook.com/share/1FxM9NJsQE/" target="_blank"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="https://wa.me/201028491544" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+                        <a href="https://www.instagram.com/EsraaElAlfyPharmacy" target="_blank"><i class="fa-brands fa-instagram"></i></a>
                     </div>
                 </div>
 
                 <!-- Contact Form -->
-                <form class="contact-form">
-                    <input type="text" placeholder="Full Name" required>
-                    <input type="email" placeholder="Email Address" required>
-                    <textarea rows="5" placeholder="Your Message" required></textarea>
+                <form class="contact-form" id="contactForm">
+                    <input type="text" id="contactName" placeholder="Full Name" required>
+                    <input type="email" id="contactEmail" placeholder="Email Address" required>
+                    <textarea id="contactMessage" rows="5" placeholder="Your Message" required></textarea>
                     <button type="submit" class="btn">Send Message</button>
+                    <p id="contactFeedback" style="display:none; font-weight:bold;"></p>
                 </form>
             </div>
             <!-- Google Map -->
@@ -281,11 +282,11 @@ transform: scale(1.03);
                 <H4>Find It Fast</H4>
 
                 <div class="links">
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>LOCAL DRUGS </a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>COSMOTICS </a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>HAIR CARE </a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>SKIN CARE </a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>IMPORTED DRUGS </a>
+                    <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>LOCAL DRUGS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>COSMOTICS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>HAIR CARE </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>SKIN CARE </a>
+                    <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>IMPORTED DRUGS </a>
 
                 </div>
 
@@ -295,11 +296,11 @@ transform: scale(1.03);
                 <H4>Quick Links</H4>
 
                 <div class="links">
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Your Account </a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Return & Exchange</a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Shipping & Delivery</a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Estimated Delivery <Time></Time> </a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Purchase History </a>
+                    <a href="account.html"><i class="fa-solid fa-caret-right"></i>Your Account </a>
+                    <a href="returns.html"><i class="fa-solid fa-caret-right"></i>Return & Exchange</a>
+                    <a href="shipping.html"><i class="fa-solid fa-caret-right"></i>Shipping & Delivery</a>
+                    <a href="shipping.html#estimated-time"><i class="fa-solid fa-caret-right"></i>Estimated Delivery <Time></Time> </a>
+                    <a href="account.html#orders"><i class="fa-solid fa-caret-right"></i>Purchase History </a>
 
                 </div>
 
@@ -309,11 +310,11 @@ transform: scale(1.03);
                 <H4>Service us</H4>
 
                 <div class="links">
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Support Center</a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Terms & Conditions</a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Privacy Policy</a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>Help</a>
-                    <a href="#"><i class="fa-solid fa-caret-right"></i>FAQs</a>
+                    <a href="contact.html"><i class="fa-solid fa-caret-right"></i>Support Center</a>
+                    <a href="terms.html"><i class="fa-solid fa-caret-right"></i>Terms & Conditions</a>
+                    <a href="privacy.html"><i class="fa-solid fa-caret-right"></i>Privacy Policy</a>
+                    <a href="contact.html"><i class="fa-solid fa-caret-right"></i>Help</a>
+                    <a href="faq.html"><i class="fa-solid fa-caret-right"></i>FAQs</a>
 
                 </div>
 
@@ -339,9 +340,39 @@ transform: scale(1.03);
     <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
     <!--file JS-->
     <script src="js/swiper.js" defer></script>
+    <script src="js/api.js" defer></script>
     <script src="js/items_home.js" defer></script>
     <script src="js/main.js" defer></script>
 
 
+    <script>
+        document.getElementById("contactForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const feedback = document.getElementById("contactFeedback");
+            feedback.style.display = "block";
+            feedback.style.color = "#333";
+            feedback.textContent = "Sending...";
+            try {
+                const response = await fetch(window.API_BASE + "/api/contact", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        type: "contact",
+                        name: document.getElementById("contactName").value,
+                        email: document.getElementById("contactEmail").value,
+                        message: document.getElementById("contactMessage").value
+                    })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || "Could not send your message");
+                feedback.style.color = "#1e8449";
+                feedback.textContent = "✅ Thank you! Your message has been sent successfully.";
+                this.reset();
+            } catch (err) {
+                feedback.style.color = "#c0392b";
+                feedback.textContent = "❌ " + err.message;
+            }
+        });
+    </script>
 </body>
 </html>

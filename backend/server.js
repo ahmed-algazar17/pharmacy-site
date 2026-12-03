@@ -115,6 +115,32 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// Contact / newsletter messages (public submit, admin read)
+// ---------------------------------------------------------------------------
+
+// Accepts { type: 'contact' | 'newsletter', name, email, message }.
+// Contact messages require name + message; newsletter signups only an email.
+app.post('/api/contact', (req, res) => {
+  const { type, name, email, message } = req.body || {};
+  const msgType = type === 'newsletter' ? 'newsletter' : 'contact';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
+    return res.status(400).json({ error: 'A valid email is required' });
+  }
+  if (msgType === 'contact' && (!name || !String(name).trim() || !message || !String(message).trim())) {
+    return res.status(400).json({ error: 'Name and message are required' });
+  }
+  const result = db
+    .prepare('INSERT INTO messages (type, name, email, message) VALUES (?, ?, ?, ?)')
+    .run(
+      msgType,
+      name ? String(name).trim() : '',
+      String(email).trim(),
+      message ? String(message).trim() : ''
+    );
+  res.status(201).json({ message: db.prepare('SELECT * FROM messages WHERE id = ?').get(result.lastInsertRowid) });
+});
+
+// ---------------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------------
 
@@ -211,6 +237,10 @@ adminRouter.patch('/orders/:id', (req, res) => {
   const result = db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, req.params.id);
   if (result.changes === 0) return res.status(404).json({ error: 'Order not found' });
   res.json({ order: presentOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id)) });
+});
+
+adminRouter.get('/messages', (req, res) => {
+  res.json(db.prepare('SELECT * FROM messages ORDER BY id DESC').all());
 });
 
 adminRouter.get('/products', (req, res) => {
