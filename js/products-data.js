@@ -166,7 +166,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Rectal Suppositories 12.5 mg, 5 Suppositories",
     "category": "drugs",
     "image": "images/drugs/adwiflam-12-5mg-suppositories.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1001,
@@ -177,7 +177,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/all-vent-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1002,
@@ -188,7 +188,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/allerban-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1003,
@@ -199,7 +199,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 20 ml",
     "category": "drugs",
     "image": "images/drugs/alzental-20ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1004,
@@ -210,7 +210,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Injection 500 mg/2 ml",
     "category": "drugs",
     "image": "images/drugs/amikacin-500mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1005,
@@ -221,7 +221,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection 10 mg/ml, 5 Ampoules x 1 ml",
     "category": "drugs",
     "image": "images/drugs/amri-k-10mg-ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1006,
@@ -232,7 +232,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Intravenous Infusion 0.5% (5 mg/ml) 100 ml",
     "category": "drugs",
     "image": "images/drugs/amrizole-0-5-iv-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1007,
@@ -243,7 +243,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 120 ml",
     "category": "drugs",
     "image": "images/drugs/amrizole-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1008,
@@ -254,7 +254,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/antinal-suspension.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1009,
@@ -265,7 +265,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 30",
     "category": "drugs",
     "image": "images/drugs/apexidone-0-5mg-30tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1010,
@@ -276,7 +276,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Solution 100 ml",
     "category": "drugs",
     "image": "images/drugs/apexidone-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1011,
@@ -287,7 +287,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 20",
     "category": "drugs",
     "image": "images/drugs/apexidone-1mg-20tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1012,
@@ -298,7 +298,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 20",
     "category": "drugs",
     "image": "images/drugs/apexidone-2mg-20tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1013,
@@ -309,7 +309,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 30",
     "category": "drugs",
     "image": "images/drugs/apexidone-3mg-30tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1014,
@@ -320,7 +320,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 30",
     "category": "drugs",
     "image": "images/drugs/apexidone-4mg-30tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1015,
@@ -331,7 +331,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection or I.V. Infusion 75 mg/3 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/articavol-75mg-3ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1016,
@@ -342,7 +342,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Sterile Nebulizer Solution 500 mcg/2 ml, 20 Unit Dose Vials",
     "category": "drugs",
     "image": "images/drugs/asmatropim-500mcg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1017,
@@ -353,7 +353,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Inhalation 250 mcg/2 ml, 20 Unit Dose Vials",
     "category": "drugs",
     "image": "images/drugs/atrovent-250mcg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1018,
@@ -364,7 +364,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 80 ml",
     "category": "drugs",
     "image": "images/drugs/augmentin-156-80ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1019,
@@ -375,7 +375,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 80 ml",
     "category": "drugs",
     "image": "images/drugs/augmentin-312-80ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1020,
@@ -386,7 +386,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 70 ml",
     "category": "drugs",
     "image": "images/drugs/augmentin-457-ar.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1021,
@@ -397,7 +397,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 70 ml",
     "category": "drugs",
     "image": "images/drugs/augmentin-duo-228-70ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1022,
@@ -408,7 +408,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension",
     "category": "drugs",
     "image": "images/drugs/augmentin-es-600.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1023,
@@ -419,7 +419,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Infant Drops 20 ml",
     "category": "drugs",
     "image": "images/drugs/augmentin-infant-drops-20ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1024,
@@ -430,7 +430,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 15 ml",
     "category": "drugs",
     "image": "images/drugs/azrolid-15ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1025,
@@ -441,7 +441,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 22.5 ml",
     "category": "drugs",
     "image": "images/drugs/azrolid-22-5ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1026,
@@ -452,7 +452,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 30 ml",
     "category": "drugs",
     "image": "images/drugs/azrolid-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1027,
@@ -463,7 +463,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 3",
     "category": "drugs",
     "image": "images/drugs/azrolid-500mg-3tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1028,
@@ -474,7 +474,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 6",
     "category": "drugs",
     "image": "images/drugs/azrolid-500mg-6tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1029,
@@ -485,7 +485,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection or I.V. Infusion, 6 Ampoules x 2 ml",
     "category": "drugs",
     "image": "images/drugs/b-com-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1030,
@@ -496,7 +496,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/balsam-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1031,
@@ -507,7 +507,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/balsam-fruity-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1032,
@@ -518,7 +518,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/bendax-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1033,
@@ -529,7 +529,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Elixir 100 ml",
     "category": "drugs",
     "image": "images/drugs/bronchicum-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1034,
@@ -540,7 +540,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/bronchicum-ivy-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1035,
@@ -551,7 +551,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/bronchophane-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1036,
@@ -562,7 +562,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 150 ml",
     "category": "drugs",
     "image": "images/drugs/brufen-150ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1037,
@@ -573,7 +573,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. Injection 1 g Vial",
     "category": "drugs",
     "image": "images/drugs/cefaxone-1g.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1038,
@@ -584,7 +584,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. Injection 500 mg Vial",
     "category": "drugs",
     "image": "images/drugs/cefaxone-500mg.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1039,
@@ -595,7 +595,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. or Slow I.V. Injection 1 g Vial",
     "category": "drugs",
     "image": "images/drugs/cefepime-1g.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1040,
@@ -606,7 +606,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/cefixime-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1041,
@@ -617,7 +617,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for Injection 1 g Vial",
     "category": "drugs",
     "image": "images/drugs/cefotax-1g.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1042,
@@ -628,7 +628,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. or I.V. Infusion 1 g Vial",
     "category": "drugs",
     "image": "images/drugs/cefzim-1g.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1043,
@@ -639,7 +639,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 120 ml",
     "category": "drugs",
     "image": "images/drugs/cetafen-n-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1044,
@@ -650,7 +650,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Tablets 15",
     "category": "drugs",
     "image": "images/drugs/cetal-1000mg-15tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1045,
@@ -661,7 +661,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Suppositories — 5 Infantile",
     "category": "drugs",
     "image": "images/drugs/cetal-120mg-5supp.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1046,
@@ -672,7 +672,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Tablets 20",
     "category": "drugs",
     "image": "images/drugs/cetal-500mg-20tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1047,
@@ -683,7 +683,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/cetal-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1048,
@@ -694,7 +694,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Drops 15 ml",
     "category": "drugs",
     "image": "images/drugs/cetal-drops-15ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1049,
@@ -705,7 +705,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Film Coated Tablets 20",
     "category": "drugs",
     "image": "images/drugs/cetrak-10mg-20tab.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1050,
@@ -716,7 +716,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/cetrak-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1051,
@@ -727,7 +727,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/chestoleaf-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1052,
@@ -738,7 +738,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/claritine-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1053,
@@ -749,7 +749,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 70 ml",
     "category": "drugs",
     "image": "images/drugs/clavimox-228-70ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1054,
@@ -760,7 +760,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/clavimox-457-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1055,
@@ -771,7 +771,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/clavimox-642-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1056,
@@ -782,7 +782,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/codilar-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1057,
@@ -793,7 +793,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/congestal-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1058,
@@ -804,7 +804,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 120 ml",
     "category": "drugs",
     "image": "images/drugs/contafever-n-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1059,
@@ -815,7 +815,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/curam-156-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1060,
@@ -826,7 +826,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/curam-228-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1061,
@@ -837,7 +837,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/curam-312-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1062,
@@ -848,7 +848,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 70 ml",
     "category": "drugs",
     "image": "images/drugs/curam-457-70ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1063,
@@ -859,7 +859,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/curam-642-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1064,
@@ -870,7 +870,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.V./I.M. Injection or Infusion 4 mg/2 ml Ampoules",
     "category": "drugs",
     "image": "images/drugs/danset-4mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1065,
@@ -881,7 +881,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.V./I.M. Injection or Infusion 8 mg/4 ml Ampoules",
     "category": "drugs",
     "image": "images/drugs/danset-8mg-4ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1066,
@@ -892,7 +892,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection / Oral Use 200,000 I.U./1 ml, 2 Ampoules",
     "category": "drugs",
     "image": "images/drugs/decapreno-200000iu.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1067,
@@ -903,7 +903,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Intramuscular or Intravenous Injection 75 mg/3 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/declophen-75mg-3ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1068,
@@ -914,7 +914,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 80 ml",
     "category": "drugs",
     "image": "images/drugs/deltaclav-228-80ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1069,
@@ -925,7 +925,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 80 ml",
     "category": "drugs",
     "image": "images/drugs/deltaclav-457-80ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1070,
@@ -936,7 +936,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/deltaclav-642-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1071,
@@ -947,7 +947,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Suspension for I.M. Injection 1.2 M.I.U. Vial",
     "category": "drugs",
     "image": "images/drugs/depo-pen-1-2-miu.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1072,
@@ -958,7 +958,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection 1000 mcg/1 ml, 5 Ampoules",
     "category": "drugs",
     "image": "images/drugs/depovit-b12-1000mcg.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1073,
@@ -969,7 +969,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/desa-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1074,
@@ -980,7 +980,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Injection 8 mg/2 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/dexamethasone-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1075,
@@ -991,7 +991,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension — 10 Sachets",
     "category": "drugs",
     "image": "images/drugs/diasmect-10-sachets.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1076,
@@ -1002,7 +1002,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/diasmect-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1077,
@@ -1013,7 +1013,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/diax-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1078,
@@ -1024,7 +1024,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Ampoules 75 mg/3 ml, 5 Ampoules",
     "category": "drugs",
     "image": "images/drugs/diclac-75mg-3ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1079,
@@ -1035,7 +1035,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. or I.V. Injection 250 mg/2 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/dicynone-250mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1080,
@@ -1046,7 +1046,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/digenorm-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1081,
@@ -1057,7 +1057,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Rectal Suppositories 12.5 mg, 10 Suppositories",
     "category": "drugs",
     "image": "images/drugs/dolphin-12-5mg-suppositories.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1082,
@@ -1068,7 +1068,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Rectal Suppositories 25 mg, 10 Suppositories",
     "category": "drugs",
     "image": "images/drugs/dolphin-25mg-suppositories.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1083,
@@ -1079,7 +1079,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/e-moxclav-156-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1084,
@@ -1090,7 +1090,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/e-moxclav-228-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1085,
@@ -1101,7 +1101,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/e-moxclav-312-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1086,
@@ -1112,7 +1112,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 70 ml",
     "category": "drugs",
     "image": "images/drugs/e-moxclav-457-70ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1087,
@@ -1123,7 +1123,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 75 ml",
     "category": "drugs",
     "image": "images/drugs/e-moxclav-642-75ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1088,
@@ -1134,7 +1134,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/egy-pedical-plus-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1089,
@@ -1145,7 +1145,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 60 ml",
     "category": "drugs",
     "image": "images/drugs/elbavit-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1090,
@@ -1156,7 +1156,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 60 ml",
     "category": "drugs",
     "image": "images/drugs/elbavit-iron-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1091,
@@ -1167,7 +1167,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/enrich-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1092,
@@ -1178,7 +1178,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Drops 30 ml",
     "category": "drugs",
     "image": "images/drugs/enrich-drops-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1093,
@@ -1189,7 +1189,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 180 ml",
     "category": "drugs",
     "image": "images/drugs/epicogel-180ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1094,
@@ -1200,7 +1200,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Enteric-Coated Tablets",
     "category": "drugs",
     "image": "images/drugs/epifenac-50mg-tabs.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1095,
@@ -1211,7 +1211,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection or I.V. Infusion 75 mg/3 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/epifenac-75mg-3ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1096,
@@ -1222,7 +1222,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection 20 mg/ml, 3 Ampoules x 1 ml",
     "category": "drugs",
     "image": "images/drugs/feldene-20mg-ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1097,
@@ -1233,7 +1233,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Liquid 150 ml",
     "category": "drugs",
     "image": "images/drugs/feroglobin-b12-150ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1098,
@@ -1244,7 +1244,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 100 ml",
     "category": "drugs",
     "image": "images/drugs/flagyl-125-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1099,
@@ -1255,7 +1255,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection, 3 Ampoules x 3 ml",
     "category": "drugs",
     "image": "images/drugs/fleboton-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1100,
@@ -1266,7 +1266,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 30 ml",
     "category": "drugs",
     "image": "images/drugs/flub-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1101,
@@ -1277,7 +1277,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 30 ml",
     "category": "drugs",
     "image": "images/drugs/fluver-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1102,
@@ -1288,7 +1288,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. or I.V. Injection or I.V. Infusion 80 mg/2 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/garamycin-80mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1103,
@@ -1299,7 +1299,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Rectal Suppositories 1.4 g, 5 Suppositories",
     "category": "drugs",
     "image": "images/drugs/glycerin-adults-suppositories.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1104,
@@ -1310,7 +1310,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Rectal Suppositories 0.7 g, 5 Suppositories",
     "category": "drugs",
     "image": "images/drugs/glycerin-infants-suppositories.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1105,
@@ -1321,7 +1321,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/gripe-water-smile-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1106,
@@ -1332,7 +1332,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/haemojet-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1107,
@@ -1343,7 +1343,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/hibiotic-312-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1108,
@@ -1354,7 +1354,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/hibiotic-n-228-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1109,
@@ -1365,7 +1365,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/hibiotic-n-457.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1110,
@@ -1376,7 +1376,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 80 ml",
     "category": "drugs",
     "image": "images/drugs/hibiotic-n-600-80ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1111,
@@ -1387,7 +1387,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/immulant-n-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1112,
@@ -1398,7 +1398,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/ivy-zad-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1113,
@@ -1409,7 +1409,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/ivymond-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1114,
@@ -1420,7 +1420,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Slow I.V. Injection 500 mg/5 ml, 6 Ampoules",
     "category": "drugs",
     "image": "images/drugs/kapron-500mg-5ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1115,
@@ -1431,7 +1431,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection or I.V. Infusion 30 mg/2 ml, 5 Ampoules",
     "category": "drugs",
     "image": "images/drugs/ketolac-30mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1116,
@@ -1442,7 +1442,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Slow Intramuscular and Intravenous Injection 20 mg/2 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/lasix-20mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1117,
@@ -1453,7 +1453,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/levohistam-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1118,
@@ -1464,7 +1464,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection, 6 Ampoules x 2 ml",
     "category": "drugs",
     "image": "images/drugs/livabion-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1119,
@@ -1475,7 +1475,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 120 ml",
     "category": "drugs",
     "image": "images/drugs/megafen-n-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1120,
@@ -1486,7 +1486,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/megalase-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1121,
@@ -1497,7 +1497,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Vaginal Suppositories 400 mg, 3 Suppositories",
     "category": "drugs",
     "image": "images/drugs/monicure-400mg.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1122,
@@ -1508,7 +1508,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 125 ml",
     "category": "drugs",
     "image": "images/drugs/motinorm-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1123,
@@ -1519,7 +1519,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/muco-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1124,
@@ -1530,7 +1530,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 180 ml",
     "category": "drugs",
     "image": "images/drugs/mucogel-180ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1125,
@@ -1541,7 +1541,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/mucosol-adult-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1126,
@@ -1552,7 +1552,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/mucosol-pediatric-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1127,
@@ -1563,7 +1563,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection, 6 Ampoules x 2 ml",
     "category": "drugs",
     "image": "images/drugs/neurimax-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1128,
@@ -1574,7 +1574,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 80 ml",
     "category": "drugs",
     "image": "images/drugs/new-clav-457-80ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1129,
@@ -1585,7 +1585,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 100 ml",
     "category": "drugs",
     "image": "images/drugs/new-clav-642-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1130,
@@ -1596,7 +1596,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 50 ml",
     "category": "drugs",
     "image": "images/drugs/new-clav-642-50ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1131,
@@ -1607,7 +1607,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/nitazode-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1132,
@@ -1618,7 +1618,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/nono-water-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1133,
@@ -1629,7 +1629,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 120 ml",
     "category": "drugs",
     "image": "images/drugs/notussil-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1134,
@@ -1640,7 +1640,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. Injection or I.V. Infusion 1500 mg Vial",
     "category": "drugs",
     "image": "images/drugs/novactam-1500mg.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1135,
@@ -1651,7 +1651,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Vial I.M/I.V",
     "category": "drugs",
     "image": "images/drugs/novactam-750mg-vial.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1136,
@@ -1662,7 +1662,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/octovent-plus-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1137,
@@ -1673,7 +1673,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/omegacough-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1138,
@@ -1684,7 +1684,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/oplex-mono-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1139,
@@ -1695,7 +1695,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/oplex-n-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1140,
@@ -1706,7 +1706,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Liquid Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/osteocare-liquid-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1141,
@@ -1717,7 +1717,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Liquid Syrup 150 ml",
     "category": "drugs",
     "image": "images/drugs/osteocare-liquid-150ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1142,
@@ -1728,7 +1728,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/pentamix-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1143,
@@ -1739,7 +1739,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/phenadone-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1144,
@@ -1750,7 +1750,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/phenadone-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1145,
@@ -1761,7 +1761,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. or I.V. Injection 10 mg/2 ml, 12 Ampoules",
     "category": "drugs",
     "image": "images/drugs/primperan-10mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1146,
@@ -1772,7 +1772,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Intramuscular Injection 100 mg/2 ml, 10 Ampoules",
     "category": "drugs",
     "image": "images/drugs/prontogest-100mg-2ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1147,
@@ -1783,7 +1783,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Vaginal or Rectal Pessaries 200 mg, 30 Pessaries",
     "category": "drugs",
     "image": "images/drugs/prontogest-200mg-pessaries.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1148,
@@ -1794,7 +1794,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Vaginal or Rectal Pessaries 400 mg, 30 Pessaries",
     "category": "drugs",
     "image": "images/drugs/prontogest-400mg-pessaries.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1149,
@@ -1805,7 +1805,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Nebulising Suspension 0.5 mg/ml, 20 x 2 ml Single-Dose Units",
     "category": "drugs",
     "image": "images/drugs/pulmicort-0-5mg-ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1150,
@@ -1816,7 +1816,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. Injection 1 g Vial",
     "category": "drugs",
     "image": "images/drugs/rameceftrax-1g.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1151,
@@ -1827,7 +1827,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection or I.V. Infusion 75 mg/3 ml, 6 Ampoules",
     "category": "drugs",
     "image": "images/drugs/romalex-75mg-3ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1152,
@@ -1838,7 +1838,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.V. Infusion 1 g/100 ml Vial",
     "category": "drugs",
     "image": "images/drugs/rotapyretic-vial-1g-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1153,
@@ -1849,7 +1849,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/safe-top-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1154,
@@ -1860,7 +1860,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Emulsion 120 ml",
     "category": "drugs",
     "image": "images/drugs/simedill-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1155,
@@ -1871,7 +1871,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/sine-up-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1156,
@@ -1882,7 +1882,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for Injection 20 mg/ml, 6 Ampoules 1 ml",
     "category": "drugs",
     "image": "images/drugs/spasmocin-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1157,
@@ -1893,7 +1893,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/spasmofree-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1158,
@@ -1904,7 +1904,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. or Slow I.V. Injection 5 mg/2 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/spasmofree-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1159,
@@ -1915,7 +1915,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/stimulan-syrup.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1160,
@@ -1926,7 +1926,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M./I.V. Injection or I.V. Infusion 750 mg Vial",
     "category": "drugs",
     "image": "images/drugs/sulbin-750mg.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1161,
@@ -1937,7 +1937,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Granules for Oral Suspension 30 ml",
     "category": "drugs",
     "image": "images/drugs/suprax-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1162,
@@ -1948,7 +1948,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Granules for Oral Suspension 60 ml",
     "category": "drugs",
     "image": "images/drugs/suprax-60ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1163,
@@ -1959,7 +1959,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Nebulizer Solution 2.5 ml, 20 Ampoules",
     "category": "drugs",
     "image": "images/drugs/swabivent-nebulizer.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1164,
@@ -1970,7 +1970,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/timogen-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1165,
@@ -1981,7 +1981,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/total-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1166,
@@ -1992,7 +1992,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/triactin-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1167,
@@ -2003,7 +2003,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection, 3 Double Ampoules (6 Ampoules) 1 ml",
     "category": "drugs",
     "image": "images/drugs/try-b-ampoules.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1168,
@@ -2014,7 +2014,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/ultrasolv-syrup.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1169,
@@ -2025,7 +2025,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/uripan-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1170,
@@ -2036,7 +2036,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/ventocough-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1171,
@@ -2047,7 +2047,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 125 ml",
     "category": "drugs",
     "image": "images/drugs/ventocough-sugar-free-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1172,
@@ -2058,7 +2058,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Solution 125 ml",
     "category": "drugs",
     "image": "images/drugs/ventolin-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1173,
@@ -2069,7 +2069,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 30 ml",
     "category": "drugs",
     "image": "images/drugs/vermizole-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1174,
@@ -2080,7 +2080,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 120 ml",
     "category": "drugs",
     "image": "images/drugs/visceralgine-120ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1175,
@@ -2091,7 +2091,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Solution for I.M. Injection or I.V. Infusion 75 mg/3 ml, 3 Ampoules",
     "category": "drugs",
     "image": "images/drugs/voltaren-75mg-3ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1176,
@@ -2102,7 +2102,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/xilone-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1177,
@@ -2113,7 +2113,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Syrup 100 ml",
     "category": "drugs",
     "image": "images/drugs/xilone-forte-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1178,
@@ -2124,7 +2124,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 15 ml",
     "category": "drugs",
     "image": "images/drugs/xithrone-15ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1179,
@@ -2135,7 +2135,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 25 ml",
     "category": "drugs",
     "image": "images/drugs/xithrone-25ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1180,
@@ -2146,7 +2146,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Solution for I.M. Injection 1 g Vial",
     "category": "drugs",
     "image": "images/drugs/xoraxon-1g-im.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1181,
@@ -2157,7 +2157,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 30 ml",
     "category": "drugs",
     "image": "images/drugs/zisrocin-30ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1182,
@@ -2168,7 +2168,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 15 ml",
     "category": "drugs",
     "image": "images/drugs/zithrokan-100-15ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1183,
@@ -2179,7 +2179,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Powder for Oral Suspension 15 ml",
     "category": "drugs",
     "image": "images/drugs/zithrokan-200-15ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1184,
@@ -2190,7 +2190,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 125 ml",
     "category": "drugs",
     "image": "images/drugs/zovirax-200-125ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1185,
@@ -2201,7 +2201,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Suspension 100 ml",
     "category": "drugs",
     "image": "images/drugs/zovirax-400-100ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1186,
@@ -2212,7 +2212,7 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Drops 10 ml",
     "category": "drugs",
     "image": "images/drugs/zyrtec-drops-10ml.jpg",
-    "stock": 0
+    "stock": 2
   },
   {
     "id": 1187,
@@ -2223,6 +2223,6 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Oral Solution 100 ml",
     "category": "drugs",
     "image": "images/drugs/zyrtec-kids-100ml.jpg",
-    "stock": 0
+    "stock": 2
   }
 ];

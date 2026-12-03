@@ -51,7 +51,7 @@ function catalogToProducts() {
       dosage_form: entry.dosage_form || '',
       category: 'drugs',
       image: `images/drugs/${imageFile}`,
-      stock: 0,
+      stock: 2,
       _imageFile: imageFile,
     };
   });

@@ -137,9 +137,9 @@ function backfillTradeNameAr() {
 // copied into the repo) into the products table. Runs on every startup and
 // only inserts products that are not already present (matched by trade
 // name), so it also upgrades databases that were seeded earlier with just
-// the demo items. Catalog products start with stock = 0 — Ahmed sets the
-// real stock himself in the admin page; until then they show as
-// غير متوفر and cannot be added to the cart.
+// the demo items. Catalog products start with a TRIAL stock of 2 so Ahmed
+// can test the full order flow; he sets the real stock himself in the
+// admin page (stock 0 shows غير متوفر and cannot be added to the cart).
 // Ids are assigned from 1000 upward in slug order — the same scheme
 // scripts/build-catalog.js uses for items_home.json / js/products-data.js,
 // so the API and the static fallbacks agree on product ids.
@@ -164,7 +164,7 @@ function importCatalogProducts() {
   const usedIds = new Set(db.prepare('SELECT id FROM products').all().map(r => r.id));
   const insert = db.prepare(`
     INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock)
-    VALUES (?, ?, ?, ?, ?, ?, 'drugs', ?, 0)
+    VALUES (?, ?, ?, ?, ?, ?, 'drugs', ?, 2)
   `);
 
   const sorted = [...catalog].sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
