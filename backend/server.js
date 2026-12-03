@@ -57,8 +57,8 @@ app.get('/api/products', (req, res) => {
     params.push(category);
   }
   if (search) {
-    sql += ' AND (trade_name LIKE ? OR company LIKE ?)';
-    params.push(`%${search}%`, `%${search}%`);
+    sql += ' AND (trade_name LIKE ? OR trade_name_ar LIKE ? OR company LIKE ?)';
+    params.push(`%${search}%`, `%${search}%`, `%${search}%`);
   }
   sql += ' ORDER BY id ASC';
   res.json(db.prepare(sql).all(...params));
@@ -248,16 +248,17 @@ adminRouter.get('/products', (req, res) => {
 });
 
 adminRouter.post('/products', (req, res) => {
-  const { trade_name, company, price_egp, dosage_form, category, image } = req.body || {};
+  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image } = req.body || {};
   if (!trade_name || price_egp === undefined) {
     return res.status(400).json({ error: 'trade_name and price_egp are required' });
   }
   const result = db
     .prepare(
-      'INSERT INTO products (trade_name, company, price_egp, dosage_form, category, image) VALUES (?, ?, ?, ?, ?, ?)'
+      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image) VALUES (?, ?, ?, ?, ?, ?, ?)'
     )
     .run(
       String(trade_name).trim(),
+      trade_name_ar || '',
       company || '',
       Number(price_egp) || 0,
       dosage_form || '',
@@ -272,9 +273,10 @@ adminRouter.put('/products/:id', (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Product not found' });
   const merged = { ...existing, ...(req.body || {}) };
   db.prepare(
-    'UPDATE products SET trade_name = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ? WHERE id = ?'
+    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ? WHERE id = ?'
   ).run(
     String(merged.trade_name).trim(),
+    merged.trade_name_ar || '',
     merged.company || '',
     Number(merged.price_egp) || 0,
     merged.dosage_form || '',

@@ -22,6 +22,7 @@ db.exec(`
 CREATE TABLE IF NOT EXISTS products (
   id          INTEGER PRIMARY KEY,
   trade_name  TEXT NOT NULL,
+  trade_name_ar TEXT DEFAULT '',
   company     TEXT DEFAULT '',
   price_egp   REAL NOT NULL DEFAULT 0,
   dosage_form TEXT DEFAULT '',
@@ -66,24 +67,39 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 `);
 
+// Migration: databases created before trade_name_ar existed need the column.
+(function migrateProducts() {
+  const columns = db.prepare('PRAGMA table_info(products)').all();
+  if (!columns.some(c => c.name === 'trade_name_ar')) {
+    db.exec("ALTER TABLE products ADD COLUMN trade_name_ar TEXT DEFAULT ''");
+    console.log('[db] Added products.trade_name_ar column');
+  }
+})();
+
+function readSeedItems() {
+  const seedFile = path.join(__dirname, '..', '..', 'items_home.json');
+  if (!fs.existsSync(seedFile)) return null;
+  return JSON.parse(fs.readFileSync(seedFile, 'utf8'));
+}
+
 // Seed products from the site's items_home.json on first run.
 function seedProducts() {
   const { count } = db.prepare('SELECT COUNT(*) AS count FROM products').get();
   if (count > 0) return;
-  const seedFile = path.join(__dirname, '..', '..', 'items_home.json');
-  if (!fs.existsSync(seedFile)) {
+  const items = readSeedItems();
+  if (!items) {
     console.warn('[db] items_home.json not found, skipping product seed');
     return;
   }
-  const items = JSON.parse(fs.readFileSync(seedFile, 'utf8'));
   const insert = db.prepare(`
-    INSERT INTO products (id, trade_name, company, price_egp, dosage_form, category, image)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   for (const p of items) {
     insert.run(
       p.id,
       p.trade_name || '',
+      p.trade_name_ar || '',
       p.company || '',
       Number(p.price_egp) || 0,
       p.dosage_form || '',
@@ -94,6 +110,23 @@ function seedProducts() {
   console.log(`[db] Seeded ${items.length} products from items_home.json`);
 }
 
+// Backfill Arabic names on rows seeded before trade_name_ar existed.
+function backfillTradeNameAr() {
+  const { missing } = db.prepare(
+    "SELECT COUNT(*) AS missing FROM products WHERE trade_name_ar IS NULL OR trade_name_ar = ''"
+  ).get();
+  if (!missing) return;
+  const items = readSeedItems();
+  if (!items) return;
+  const update = db.prepare('UPDATE products SET trade_name_ar = ? WHERE id = ?');
+  let filled = 0;
+  for (const p of items) {
+    if (p.trade_name_ar) filled += update.run(p.trade_name_ar, p.id).changes;
+  }
+  if (filled) console.log(`[db] Backfilled trade_name_ar for ${filled} products`);
+}
+
 seedProducts();
+backfillTradeNameAr();
 
 module.exports = db;
