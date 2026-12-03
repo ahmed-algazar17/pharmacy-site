@@ -133,7 +133,67 @@ function backfillTradeNameAr() {
   if (filled) console.log(`[db] Backfilled trade_name_ar for ${filled} products`);
 }
 
+// Import Ahmed's real product catalog (data/catalog/pharmacy-catalog.json,
+// copied into the repo) into the products table. Runs on every startup and
+// only inserts products that are not already present (matched by trade
+// name), so it also upgrades databases that were seeded earlier with just
+// the demo items. Catalog products start with stock = 0 — Ahmed sets the
+// real stock himself in the admin page; until then they show as
+// غير متوفر and cannot be added to the cart.
+// Ids are assigned from 1000 upward in slug order — the same scheme
+// scripts/build-catalog.js uses for items_home.json / js/products-data.js,
+// so the API and the static fallbacks agree on product ids.
+const FIRST_CATALOG_ID = 1000;
+
+function importCatalogProducts() {
+  const catalogFile = path.join(__dirname, '..', '..', 'data', 'catalog', 'pharmacy-catalog.json');
+  if (!fs.existsSync(catalogFile)) return;
+  let catalog;
+  try {
+    catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+  } catch (err) {
+    console.warn(`[db] Could not parse ${catalogFile}: ${err.message}`);
+    return;
+  }
+  if (!Array.isArray(catalog) || catalog.length === 0) return;
+
+  const existing = new Set(
+    db.prepare('SELECT trade_name FROM products').all()
+      .map(r => String(r.trade_name || '').trim().toLowerCase())
+  );
+  const usedIds = new Set(db.prepare('SELECT id FROM products').all().map(r => r.id));
+  const insert = db.prepare(`
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock)
+    VALUES (?, ?, ?, ?, ?, ?, 'drugs', ?, 0)
+  `);
+
+  const sorted = [...catalog].sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
+  let nextFree = Math.max(FIRST_CATALOG_ID, ...[...usedIds], 0) + 1;
+  let added = 0;
+  sorted.forEach((entry, i) => {
+    const name = String(entry.name_en || '').trim();
+    if (!name || existing.has(name.toLowerCase())) return;
+    let id = FIRST_CATALOG_ID + i;
+    if (usedIds.has(id)) id = nextFree++;
+    const imageFile = path.basename(entry.website_image || `${entry.slug}.jpg`);
+    insert.run(
+      id,
+      name,
+      entry.name_ar || '',
+      entry.company || '',
+      Number(entry.price_egp) || 0,
+      entry.dosage_form || '',
+      `images/drugs/${imageFile}`
+    );
+    usedIds.add(id);
+    existing.add(name.toLowerCase());
+    added++;
+  });
+  if (added) console.log(`[db] Imported ${added} products from data/catalog/pharmacy-catalog.json`);
+}
+
 seedProducts();
 backfillTradeNameAr();
+importCatalogProducts();
 
 module.exports = db;
