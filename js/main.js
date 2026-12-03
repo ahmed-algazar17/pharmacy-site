@@ -11,8 +11,7 @@ var cart = document.querySelector('.cart');
 function open_close_cart() {
        cart.classList.toggle("active")
 }
-fetch('items_home.json')
-       .then(response => response.json())
+loadProducts()
        .then(data => {
               const addToCartButtons = document.querySelectorAll(".btn_add_cart")
 
@@ -155,8 +154,7 @@ var favorite = document.querySelector('.favorite');
 function open_close_favorite() {
        favorite.classList.toggle("active")
 }
-fetch('items_home.json')
-       .then(response=> response.json())
+loadProducts()
        .then(data => {
               const addToFavoriteButtons = document.querySelectorAll('.icon_product')
               addToFavoriteButtons.forEach(button => {
@@ -318,8 +316,8 @@ function checkLoginStatus() {
 function handleLogout(event) {
     event.preventDefault();
     
-    // 1. إزالة علامة تسجيل الدخول
-    localStorage.removeItem("isLoggedIn");
+    // 1. إزالة علامة تسجيل الدخول والتوكن
+    if (window.clearSession) { clearSession(); } else { localStorage.removeItem("isLoggedIn"); localStorage.removeItem("token"); localStorage.removeItem("user"); }
     
     // 2. توجيه المستخدم لصفحة الـ Index (الرئيسية)
     // هذا سيؤدي إلى إعادة تحميل الصفحة تلقائيًا وتحديث الـ Header

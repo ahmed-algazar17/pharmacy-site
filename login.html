@@ -120,33 +120,31 @@
         </form>
     </div>
 
+   <script src="js/api.js"></script>
    <script>
-    document.getElementById("loginForm").addEventListener("submit", function(e) {
+    document.getElementById("loginForm").addEventListener("submit", async function(e) {
         e.preventDefault();
-        
+
         const email = document.getElementById("email").value;
         const password = document.getElementById("password").value;
-        
-        // 1. الحصول على بيانات المستخدم المسجل 
-        const registeredUser = JSON.parse(localStorage.getItem("user"));
 
-        if (!registeredUser) {
-            alert("❌ خطأ: لا يوجد حساب مسجل. يرجى إنشاء حساب أولاً.");
-            return;
-        }
+        try {
+            const response = await fetch(window.API_BASE + "/api/auth/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.error || "Login failed");
 
-        // 2. المطابقة
-        if (registeredUser.email === email && registeredUser.password === password) {
-            // تسجيل الدخول بنجاح
-            localStorage.setItem("isLoggedIn", "true"); // وضع علامة لتسجيل حالة الدخول
+            saveSession(data);
             alert("✅ تم تسجيل الدخول بنجاح!");
-            
+
             setTimeout(() => {
-                window.location.href = "index.html";
-            }, 1000);
-        } else {
-            // فشل تسجيل الدخول
-            alert("❌ خطأ: البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+                window.location.href = "account.html";
+            }, 500);
+        } catch (err) {
+            alert("❌ خطأ: " + err.message);
         }
     });
 </script>

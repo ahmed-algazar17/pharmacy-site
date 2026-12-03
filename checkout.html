@@ -242,6 +242,7 @@
 
 
     <!-- JS Files -->
+    <script src="js/api.js"></script>
     <script>
         document.addEventListener("DOMContentLoaded", () => {
             const cart = JSON.parse(localStorage.getItem("cart")) || [];
@@ -290,21 +291,49 @@
             totalElement.textContent = `${total} EGP`;
         });
 
-        // ✅ Handle Form Submission
-        document.getElementById("checkoutForm").addEventListener("submit", function (e) {
+        // ✅ Handle Form Submission — sends the order to the backend API
+        document.getElementById("checkoutForm").addEventListener("submit", async function (e) {
             e.preventDefault();
 
-            // إظهار رسالة النجاح
-            const msg = document.getElementById("successMessage");
-            msg.style.display = "block";
+            const cartItems = JSON.parse(localStorage.getItem("cart")) || [];
+            if (cartItems.length === 0) {
+                alert("Your cart is empty.");
+                return;
+            }
 
-            // تفريغ السلة
-            localStorage.removeItem("cart");
+            const fullAddress = document.getElementById("address").value + ", " + document.getElementById("city").value;
+            const order = {
+                name: document.getElementById("name").value,
+                email: document.getElementById("email").value,
+                phone: document.getElementById("phone").value,
+                address: fullAddress,
+                payment_method: document.getElementById("payment").value,
+                items: cartItems.map(item => ({ id: item.id, quantity: item.quantity }))
+            };
 
-            // إعادة التوجيه بعد ثانيتين
-            setTimeout(() => {
-                window.location.href = "index.html";
-            }, 2000);
+            try {
+                const response = await fetch(window.API_BASE + "/api/orders", {
+                    method: "POST",
+                    headers: Object.assign({ "Content-Type": "application/json" }, window.authHeaders ? authHeaders() : {}),
+                    body: JSON.stringify(order)
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || "Order failed");
+
+                // إظهار رسالة النجاح
+                const msg = document.getElementById("successMessage");
+                msg.style.display = "block";
+
+                // تفريغ السلة
+                localStorage.removeItem("cart");
+
+                // إعادة التوجيه بعد ثانيتين
+                setTimeout(() => {
+                    window.location.href = "index.html";
+                }, 2000);
+            } catch (err) {
+                alert("❌ Could not place your order: " + err.message);
+            }
         });
 
     </script>

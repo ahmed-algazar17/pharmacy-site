@@ -1,5 +1,4 @@
-fetch('items_home.json')
-    .then(response => response.json())
+loadProducts()
     .then(data => {
 
         const cart = JSON.parse(localStorage.getItem('cart')) || []

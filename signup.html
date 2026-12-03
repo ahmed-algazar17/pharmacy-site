@@ -114,6 +114,11 @@
                 </div>
 
                 <div class="form-group">
+                    <label for="phone"><i class="fa-solid fa-phone"></i> Phone</label>
+                    <input type="tel" id="phone" name="phone" placeholder="Enter your phone number">
+                </div>
+
+                <div class="form-group">
                     <label for="password"><i class="fa-solid fa-lock"></i> Password</label>
                     <input type="password" id="password" name="password" placeholder="Enter your password" required>
                 </div>
@@ -127,22 +132,36 @@
         </div>
     </div>
 
+    <script src="js/api.js"></script>
     <script>
-        function handleSignup(event) {
+        async function handleSignup(event) {
             event.preventDefault();
             const username = document.getElementById("username").value;
             const email = document.getElementById("email").value;
+            const phone = document.getElementById("phone").value;
             const password = document.getElementById("password").value;
 
             if (!username || !email || !password) {
                 alert("Please fill all fields!");
-                return;
+                return false;
             }
 
-            // Example: save in localStorage temporarily
-            localStorage.setItem("user", JSON.stringify({ username, email, password }));
-            alert("Account created successfully!");
-            window.location.href = "login.html";
+            try {
+                const response = await fetch(window.API_BASE + "/api/auth/signup", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ name: username, email, phone, password })
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || "Signup failed");
+
+                saveSession(data);
+                alert("Account created successfully!");
+                window.location.href = "account.html";
+            } catch (err) {
+                alert("❌ " + err.message);
+            }
+            return false;
         }
     </script>
 
