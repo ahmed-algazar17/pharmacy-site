@@ -235,7 +235,7 @@ function updateButtonsState(productId) {
               button.innerHTML = `<i class="fa-regular fa-heart"></i>`;
        });
 }
-updatefavorite()
+updatefavorite();
 
 /* start search*/
 
@@ -251,6 +251,13 @@ updatefavorite()
               window.location.href = page + (query ? "?search=" + encodeURIComponent(query) : "")
        }
 
+       // Matches English name, Arabic name or company (query already lowercased).
+       function productMatches(product, q) {
+              return (product.trade_name || "").toLowerCase().includes(q) ||
+                     (product.trade_name_ar || "").toLowerCase().includes(q) ||
+                     (product.company || "").toLowerCase().includes(q)
+       }
+
        function runSearch() {
               const query = searchInput.value.trim()
               const select = document.getElementById("category")
@@ -260,21 +267,32 @@ updatefavorite()
               if (chosen === "COSMOTICS") return goToCategory("cosmetics", query)
               if (!query) return goToCategory("drugs", "")
 
+              const q = query.toLowerCase()
+
               // "All category": find which category the first match lives in.
+              // Try the API search first; on ANY failure (API down, a static
+              // server answering with an error page, file:// fetch block) fall
+              // back to the local catalog via loadProducts(), which never
+              // rejects - so the search always ends in a navigation or an
+              // alert, never in silent nothing.
               fetch(window.API_BASE + "/api/products?search=" + encodeURIComponent(query))
                      .then(response => {
                             if (!response.ok) throw new Error("search failed")
                             return response.json()
                      })
-                     .catch(() => loadProducts().then(data => data.filter(product =>
-                            (product.trade_name || "").toLowerCase().includes(query.toLowerCase()))))
+                     .then(data => {
+                            if (!Array.isArray(data)) throw new Error("search failed")
+                            return data
+                     })
+                     .catch(() => loadProducts().then(data => data.filter(product => productMatches(product, q))))
                      .then(results => {
-                            if (!results.length) {
+                            if (!results || !results.length) {
                                    alert("No products found for \"" + query + "\"")
                                    return
                             }
                             goToCategory(results[0].category, query)
                      })
+                     .catch(() => alert("No products found for \"" + query + "\""))
        }
 
        searchBtn.addEventListener("click", runSearch)

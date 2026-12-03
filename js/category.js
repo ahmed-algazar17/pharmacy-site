@@ -111,6 +111,7 @@ window.bindCardButtons = function (container, data) {
         }
         render(allProducts.filter(product =>
             (product.trade_name || "").toLowerCase().includes(query) ||
+            (product.trade_name_ar || "").toLowerCase().includes(query) ||
             (product.company || "").toLowerCase().includes(query)))
     }
 
