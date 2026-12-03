@@ -24,7 +24,7 @@ loadProducts()
                     <div class="swiper-slide product">
                         <!-- <span class="sale_present">50%</span> -->
                         <div class="img_product">
-                            <a href="product.html?id=${product.id}"><img src="${product.image}" alt=""></a>
+                            <a href="${pageURL('product.html')}?id=${product.id}"><img src="${assetURL(product.image)}" alt=""></a>
                         </div>
                         <div class="stars">
                             <i class="fa-solid fa-star"></i>
@@ -33,15 +33,17 @@ loadProducts()
                             <i class="fa-solid fa-star"></i>
                             <i class="fa-solid fa-star"></i>
                         </div>
-                        <p class="name_product"><a href="product.html?id=${product.id}">${product.trade_name}</a></p>
+                        <p class="name_product"><a href="${pageURL('product.html')}?id=${product.id}">${product.trade_name}</a></p>
 
                         <div class="price">
                             <p><span>${product.price_egp}</span></p>
                             <p class="old_price">${product.dosage_form}</p>
                         </div>
 
+                        ${stockBadgeHTML(product)}
+
                         <div class="icon">
-                            <span class="btn_add_cart ${isInCart ? 'active' : ''}" data-id="${product.id}">
+                            <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                                 <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}
                             </span>
                             <span class="icon_product ${favorite.some(favItem => favItem.id === product.id) ? 'active' : ''}" data-id="${product.id}">
@@ -66,7 +68,7 @@ loadProducts()
                     <div class="swiper-slide product">
                         <!-- <span class="sale_present">50%</span> -->
                         <div class="img_product">
-                            <a href="product.html?id=${product.id}"><img src="${product.image}" alt=""></a>
+                            <a href="${pageURL('product.html')}?id=${product.id}"><img src="${assetURL(product.image)}" alt=""></a>
                         </div>
                         <div class="stars">
                             <i class="fa-solid fa-star"></i>
@@ -75,15 +77,17 @@ loadProducts()
                             <i class="fa-solid fa-star"></i>
                             <i class="fa-solid fa-star"></i>
                         </div>
-                        <p class="name_product"><a href="product.html?id=${product.id}">${product.trade_name}</a></p>
+                        <p class="name_product"><a href="${pageURL('product.html')}?id=${product.id}">${product.trade_name}</a></p>
 
                         <div class="price">
                             <p><span>${product.price_egp}</span></p>
                             <p class="old_price">${product.dosage_form}</p>
                         </div>
 
+                        ${stockBadgeHTML(product)}
+
                         <div class="icon">
-                            <span class="btn_add_cart ${isInCart ? 'active' : ''}" data-id="${product.id}">
+                            <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                                 <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}
                             </span>
                             <span class="icon_product ${favorite.some(favItem => favItem.id === product.id) ? 'active' : ''}" data-id="${product.id}">

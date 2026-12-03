@@ -30,11 +30,54 @@
 // local backend. To point the site at a deployed backend, set
 // window.API_BASE in a small inline script BEFORE this file loads.
 (function () {
+    // Site-root prefix for the current page, derived from this script's own
+    // URL: '' when the page sits at the repo root (index.html), '../' when
+    // it sits in pages/. Lets every relative path (items_home.json, product
+    // images, page links) resolve correctly from any page — on the backend
+    // server, on a plain static server, and on file://.
+    window.SITE_BASE = (function () {
+        var script = document.currentScript || document.querySelector('script[src$="js/api.js"]');
+        var src = script ? (script.getAttribute('src') || '') : '';
+        return src.replace(/js\/api\.js$/, '');
+    })();
+
+    // URL of another site page: pages live in pages/, index.html at root.
+    window.pageURL = function (name) {
+        return window.SITE_BASE === '' ? 'pages/' + name : name;
+    };
+
+    // URL of the home page, from anywhere.
+    window.homeURL = function () {
+        return window.SITE_BASE + 'index.html';
+    };
+
+    // URL of a repo-root asset (e.g. a product image path returned by the
+    // API), resolved relative to the current page. Absolute and external
+    // URLs pass through unchanged.
+    window.assetURL = function (path) {
+        if (!path || /^(https?:)?\/\//.test(path) || path.charAt(0) === '/' || path.indexOf('data:') === 0) return path;
+        return window.SITE_BASE + path;
+    };
+
     if (!window.API_BASE) {
         window.API_BASE = (location.protocol === 'http:' || location.protocol === 'https:')
             ? location.origin
             : 'http://localhost:3000';
     }
+
+    // Stock (الرصيد): a product counts as available only when its recorded
+    // stock is a positive number. Missing/unknown stock (static fallback
+    // data) is treated as 0 — not available.
+    window.isInStock = function (product) {
+        return Number(product && product.stock) > 0;
+    };
+
+    // Small availability badge rendered on product cards / detail page.
+    window.stockBadgeHTML = function (product) {
+        return window.isInStock(product)
+            ? '<span class="stock-badge in-stock">متوفر</span>'
+            : '<span class="stock-badge out-of-stock">غير متوفر</span>';
+    };
 
     window.getAuthToken = function () {
         return localStorage.getItem('token');
@@ -63,7 +106,7 @@
                 return data;
             })
             .catch(function () {
-                return fetch('items_home.json')
+                return fetch(window.SITE_BASE + 'items_home.json')
                     .then(function (r) {
                         if (!r.ok) throw new Error('items_home.json error');
                         return r.json();

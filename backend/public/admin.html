@@ -94,6 +94,7 @@
           <div><label>Dosage form</label><input id="p_dosage_form"></div>
           <div><label>Category</label><input id="p_category" placeholder="drugs / cosmetics / ..."></div>
           <div><label>Image path</label><input id="p_image" placeholder="images/drugs/example.jpg"></div>
+          <div><label>Stock / الرصيد</label><input id="p_stock" type="number" step="1" min="0" value="0"></div>
         </div>
         <p class="error" id="productError"></p>
         <p class="ok" id="productOk"></p>
@@ -103,7 +104,7 @@
       <div style="overflow-x:auto; margin-top:16px;">
         <table>
           <thead>
-            <tr><th>ID</th><th>Name</th><th>Company</th><th>Price</th><th>Form</th><th>Category</th><th></th></tr>
+            <tr><th>ID</th><th>Name</th><th>Company</th><th>Price</th><th>Form</th><th>Category</th><th>Stock</th><th></th></tr>
           </thead>
           <tbody id="productsBody"></tbody>
         </table>
@@ -239,7 +240,7 @@ async function loadProducts() {
   const products = await api('/api/admin/products');
   for (const p of products) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td>`;
+    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td><td>${p.stock ?? 0}</td>`;
     const td = document.createElement('td');
     const editBtn = document.createElement('button');
     editBtn.textContent = 'Edit';
@@ -269,6 +270,7 @@ function fillProductForm(p) {
   document.getElementById('p_dosage_form').value = p.dosage_form || '';
   document.getElementById('p_category').value = p.category || '';
   document.getElementById('p_image').value = p.image || '';
+  document.getElementById('p_stock').value = p.stock ?? 0;
   document.getElementById('productSubmit').textContent = 'Save Changes';
   window.scrollTo({ top: document.getElementById('productForm').offsetTop - 80, behavior: 'smooth' });
 }
@@ -295,6 +297,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
     dosage_form: document.getElementById('p_dosage_form').value,
     category: document.getElementById('p_category').value,
     image: document.getElementById('p_image').value,
+    stock: Number(document.getElementById('p_stock').value),
   };
   try {
     if (id) {

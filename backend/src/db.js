@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS products (
   dosage_form TEXT DEFAULT '',
   category    TEXT DEFAULT '',
   image       TEXT DEFAULT '',
+  stock       INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -67,12 +68,17 @@ CREATE TABLE IF NOT EXISTS messages (
 );
 `);
 
-// Migration: databases created before trade_name_ar existed need the column.
+// Migrations: databases created before trade_name_ar / stock existed
+// need those columns added.
 (function migrateProducts() {
   const columns = db.prepare('PRAGMA table_info(products)').all();
   if (!columns.some(c => c.name === 'trade_name_ar')) {
     db.exec("ALTER TABLE products ADD COLUMN trade_name_ar TEXT DEFAULT ''");
     console.log('[db] Added products.trade_name_ar column');
+  }
+  if (!columns.some(c => c.name === 'stock')) {
+    db.exec('ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 0');
+    console.log('[db] Added products.stock column');
   }
 })();
 
@@ -92,8 +98,8 @@ function seedProducts() {
     return;
   }
   const insert = db.prepare(`
-    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   for (const p of items) {
     insert.run(
@@ -104,7 +110,8 @@ function seedProducts() {
       Number(p.price_egp) || 0,
       p.dosage_form || '',
       p.category || '',
-      p.image || ''
+      p.image || '',
+      Math.max(0, parseInt(p.stock, 10) || 0)
     );
   }
   console.log(`[db] Seeded ${items.length} products from items_home.json`);

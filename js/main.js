@@ -25,6 +25,8 @@ loadProducts()
 
 
 
+                            if (selecetedproduct && !(Number(selecetedproduct.stock) > 0)) return
+
                             addToCart(selecetedproduct)
 
                             const allMatchingButtons = document.querySelectorAll(`.btn_add_cart[data-id="${productId}"]`)
@@ -39,6 +41,10 @@ loadProducts()
        })
 
 function addToCart(product) {
+
+       // Out-of-stock products (stock 0 / unknown) cannot be added.
+       // Items already sitting in the cart are left untouched.
+       if (product && !(Number(product.stock) > 0)) return
 
        let cart = JSON.parse(localStorage.getItem('cart')) || []
        cart.push({ ...product, quantity: 1 })
@@ -63,7 +69,7 @@ function updateCart() {
               cartItemContainer.innerHTML += `
 
               <div class="item_cart">
-                <img src="${item.image}" alt="">
+                <img src="${assetURL(item.image)}" alt="">
                 <div class="content">
                     <h4>${item.trade_name}</h4>
                     <p class="price_cart">EG${total_price_item}</p>
@@ -194,7 +200,7 @@ function updatefavorite() {
     favorite.forEach((item, index) => {
         favoriteItemContainer.innerHTML += `
         <div class="item_favorite">
-            <img src="${item.image}" alt="">
+            <img src="${assetURL(item.image)}" alt="">
             <div class="content">
                 <h4>${item.trade_name}</h4>
                 <p class="price_favorite">EG${item.price_egp}</p>
@@ -247,7 +253,7 @@ updatefavorite();
        if (!searchInput || !searchBtn) return
 
        function goToCategory(category, query) {
-              const page = category === "cosmetics" ? "cosmetics.html" : "drugs.html"
+              const page = pageURL(category === "cosmetics" ? "cosmetics.html" : "drugs.html")
               window.location.href = page + (query ? "?search=" + encodeURIComponent(query) : "")
        }
 
@@ -358,8 +364,8 @@ function checkLoginStatus() {
                 </a>
                 
                 <div class="profile-dropdown-menu" id="profileDropdownMenu">
-                    <a href="account.html#profile"><i class="fa-solid fa-address-card"></i> My Profile</a>
-                    <a href="account.html#orders"><i class="fa-solid fa-box-open"></i> My Orders</a>
+                    <a href="${pageURL('account.html')}#profile"><i class="fa-solid fa-address-card"></i> My Profile</a>
+                    <a href="${pageURL('account.html')}#orders"><i class="fa-solid fa-box-open"></i> My Orders</a>
                     <a href="#" onclick="handleLogout(event)"><i class="fa-solid fa-right-from-bracket"></i> Log Out</a>
                 </div>
             </div>
@@ -367,10 +373,10 @@ function checkLoginStatus() {
     } else {
         // المستخدم غير مسجل دخوله: عرض أزرار الدخول والتسجيل
         authButtons.innerHTML = `
-            <a href="login.html" class="header-links-button">
+            <a href="${pageURL('login.html')}" class="header-links-button">
                 Log in <i class="fa-solid fa-right-to-bracket"></i>
             </a>
-            <a href="signup.html" class="header-links-button">
+            <a href="${pageURL('signup.html')}" class="header-links-button">
                 Sign up <i class="fa-solid fa-user-plus"></i>
             </a>
         `;
@@ -389,7 +395,7 @@ function handleLogout(event) {
     
     // 2. توجيه المستخدم لصفحة الـ Index (الرئيسية)
     // هذا سيؤدي إلى إعادة تحميل الصفحة تلقائيًا وتحديث الـ Header
-    window.location.href = "index.html";
+    window.location.href = homeURL();
     
     // (إزالة alert() للحصول على تجربة مستخدم أنظف)
     // alert("You have been logged out successfully.");

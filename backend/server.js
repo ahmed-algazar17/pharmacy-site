@@ -247,14 +247,30 @@ adminRouter.get('/products', (req, res) => {
   res.json(db.prepare('SELECT * FROM products ORDER BY id ASC').all());
 });
 
+// Stock (الرصيد) must be a non-negative integer when provided.
+// Returns the parsed value, or null when the input is invalid.
+function parseStock(value) {
+  if (typeof value === 'string' && value.trim() === '') return null;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0) return null;
+  return n;
+}
+
 adminRouter.post('/products', (req, res) => {
-  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image } = req.body || {};
+  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock } = req.body || {};
   if (!trade_name || price_egp === undefined) {
     return res.status(400).json({ error: 'trade_name and price_egp are required' });
   }
+  let stockValue = 0;
+  if (stock !== undefined && stock !== null) {
+    stockValue = parseStock(stock);
+    if (stockValue === null) {
+      return res.status(400).json({ error: 'stock must be a non-negative integer' });
+    }
+  }
   const result = db
     .prepare(
-      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
     )
     .run(
       String(trade_name).trim(),
@@ -263,7 +279,8 @@ adminRouter.post('/products', (req, res) => {
       Number(price_egp) || 0,
       dosage_form || '',
       category || '',
-      image || ''
+      image || '',
+      stockValue
     );
   res.status(201).json(db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid));
 });
@@ -271,9 +288,13 @@ adminRouter.post('/products', (req, res) => {
 adminRouter.put('/products/:id', (req, res) => {
   const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Product not found' });
-  const merged = { ...existing, ...(req.body || {}) };
+  const body = req.body || {};
+  if (body.stock !== undefined && body.stock !== null && parseStock(body.stock) === null) {
+    return res.status(400).json({ error: 'stock must be a non-negative integer' });
+  }
+  const merged = { ...existing, ...body };
   db.prepare(
-    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ? WHERE id = ?'
+    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ?, stock = ? WHERE id = ?'
   ).run(
     String(merged.trade_name).trim(),
     merged.trade_name_ar || '',
@@ -282,6 +303,7 @@ adminRouter.put('/products/:id', (req, res) => {
     merged.dosage_form || '',
     merged.category || '',
     merged.image || '',
+    parseStock(merged.stock) ?? 0,
     req.params.id
   );
   res.json(db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id));

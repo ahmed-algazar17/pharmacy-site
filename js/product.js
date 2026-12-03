@@ -54,7 +54,7 @@
         container.innerHTML = `
             <div class="product detail-card">
                 <div class="detail-img">
-                    <img src="${product.image}" alt="${product.trade_name}">
+                    <img src="${assetURL(product.image)}" alt="${product.trade_name}">
                 </div>
                 <div class="detail-info">
                     <h2 class="detail-name">${product.trade_name}</h2>
@@ -71,8 +71,9 @@
                     <div class="price">
                         <p><span>${product.price_egp} EGP</span></p>
                     </div>
+                    <p class="detail-stock">${stockBadgeHTML(product)}</p>
                     <div class="icon">
-                        <span class="btn_add_cart ${isInCart ? 'active' : ''}" data-id="${product.id}">
+                        <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                             <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}
                         </span>
                         <span class="icon_product ${isInFavorite ? 'active' : ''}" data-id="${product.id}">

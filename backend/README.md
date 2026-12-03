@@ -7,6 +7,30 @@ It serves the static site (the repo root), a REST API, and an admin page.
 - **Passwords:** hashed with Node's built-in `scrypt`.
 - **Sessions:** JWT (Bearer token), 7-day expiry.
 
+## Project layout
+
+```
+index.html          Home page (site entry point, stays at the repo root)
+pages/              Every other page: about, account, checkout, contact,
+                    cosmetics, drugs, faq, login, privacy, product,
+                    returns, shipping, signup, terms
+css/                All stylesheets (style, about, contact, product, category)
+js/                 All JavaScript (api, main, items_home, category,
+                    product, products-data, swiper)
+images/             All images
+items_home.json     Static product catalog (seed data + offline fallback)
+backend/            This backend (server.js, src/, public/admin.html)
+```
+
+Pages inside `pages/` reference shared assets with a `../` prefix
+(`../css/style.css`, `../js/api.js`, `../images/...`) and link to each
+other with bare filenames; `index.html` links into the folder
+(`pages/drugs.html`, ...). Client-side code derives the correct prefix
+at runtime from the location of `js/api.js` (see `window.SITE_BASE` /
+`pageURL` / `assetURL` in `js/api.js`), so data-driven paths — product
+images, the `items_home.json` fallback, search and auth redirects —
+resolve correctly from both the root page and `pages/`.
+
 ## Run locally
 
 ```bash

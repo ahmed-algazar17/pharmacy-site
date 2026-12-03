@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>DR / ESRAA ELALFY PHARMACY - Products</title>
+    <link rel="icon" href="../images/logo2.png">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+
+    <!-- Swiper + FontAwesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/product.css">
+</head>
+
+<body>
+
+    <!-- 🛒 CART -->
+    <div class="cart">
+        <div class="top_cart">
+            <h3>Cart Items : <span class="Count_item_cart">0</span></h3>
+            <span onclick="open_close_cart()" class="close_cart">
+                <i class="fa-regular fa-circle-xmark"></i>
+            </span>
+        </div>
+        <div class="items_in_cart" id="cart_items"></div>
+        <div class="bottom_cart">
+            <div class="total">
+                <p>Subtotal</p>
+                <p class="price_cart_total">50EG</p>
+            </div>
+            <div class="bottom_cart">
+                <a href="checkout.html" class="btn_cart btn">Checkout</a>
+                <span onclick="open_close_cart()" class="btn_cart trans_bg btn">Shop More</span>
+            </div>
+        </div>
+    </div>
+
+    <!--favorite-->
+    <div class="favorite">
+        <div class="top_favorite">
+            <h3>Favorite Items : <span class="Count_item_favorite">0</span></h3>
+            <span onclick="open_close_favorite()" class="close_favorite"> <i class="fa-regular fa-circle-xmark"></i></span>
+        </div>
+        <div class="items_in_favorite" id="favorite_items">
+           
+        </div>
+    </div>
+    <!-- 🧾 HEADER -->
+    <div class="header">
+        <div>
+            <img class="logo" src="../images/file_00000000d7d861f48d124e8eb4435ce9.png" />
+        </div>
+        <div class="header-middle-section">
+            <h1 style="color: white; font-size:50px; margin-bottom: 30px;">DR / ESRAA EL-ALFY PHARMACY</h1>
+            <span style="font-size: 25px;">WELCOME TO OUR PHARMACY</span>
+            <h3>YOUR BEST MEDICAL CONSULT</h3>
+        </div>
+        <div class="header-icons">
+            <div class="icon-box">
+                <a href="../index.html">
+                    <i class="fa-solid fa-house fa-2xl"></i>
+                </a>
+            </div>
+            <div onclick="open_close_favorite()" class="icon-box">
+                <a>
+                    <i class="fa-solid fa-heart fa-2xl"></i>
+                    <span class="count count-header-favorite">0</span>
+                </a>
+            </div>
+            <div onclick="open_close_cart()" class="icon-box">
+                <a>
+                    <i class="fa-solid fa-cart-shopping fa-2xl"></i>
+                    <span class="count count-item-header">0</span>
+                </a>
+            </div>
+            <div id="authButtons">
+            </div>
+        </div>
+    </div>
+
+    <!-- 💊 PRODUCT DETAIL (filled by js/product.js from ?id=) -->
+    <section class="product-detail">
+        <div class="container" id="product_detail">
+            <p class="detail-message">Loading product...</p>
+        </div>
+    </section>
+
+    <!-- ⚪ FOOTER -->
+    <footer>
+        <div class="container">
+            <div class="big_row">
+                <img class="logo_footer" src="../images/logo_footer-removebg-preview.png" alt="">
+
+                <p>Healing is from Allah, care is from us — DR / ESRAA ELALFY PHARMACY © 2025</p>
+
+                <div class="icons_footer">
+                    <a href="tel:+201028491544" class="phone-link">
+                         <i class="fa-solid fa-phone"></i>
+                         <span class="phone-number-text">+20 1028491544</span>
+                    </a>
+                <a href="https://www.facebook.com/share/1FxM9NJsQE/" target="_blank"><i class="fa-brands fa-facebook-f"></i></a>
+                
+                <a href="https://wa.me/201028491544" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+                
+                <a href="https://www.instagram.com/EsraaElAlfyPharmacy" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+            </div>
+            </div>
+
+
+            <div class="row">
+                <H4>Find It Fast</H4>
+
+                <div class="links">
+                    <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>LOCAL DRUGS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>COSMOTICS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>HAIR CARE </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>SKIN CARE </a>
+                    <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>IMPORTED DRUGS </a>
+
+                </div>
+
+            </div>
+
+            <div class="row">
+                <H4>Quick Links</H4>
+
+                <div class="links">
+                    <a href="account.html"><i class="fa-solid fa-caret-right"></i>Your Account </a>
+                    <a href="returns.html"><i class="fa-solid fa-caret-right"></i>Return & Exchange</a>
+                    <a href="shipping.html"><i class="fa-solid fa-caret-right"></i>Shipping & Delivery</a>
+                    <a href="shipping.html#estimated-time"><i class="fa-solid fa-caret-right"></i>Estimated Delivery <Time></Time> </a>
+                    <a href="account.html#orders"><i class="fa-solid fa-caret-right"></i>Purchase History </a>
+
+                </div>
+
+            </div>
+
+            <div class="row">
+                <H4>Service us</H4>
+
+                <div class="links">
+                    <a href="contact.html"><i class="fa-solid fa-caret-right"></i>Support Center</a>
+                    <a href="terms.html"><i class="fa-solid fa-caret-right"></i>Terms & Conditions</a>
+                    <a href="privacy.html"><i class="fa-solid fa-caret-right"></i>Privacy Policy</a>
+                    <a href="contact.html"><i class="fa-solid fa-caret-right"></i>Help</a>
+                    <a href="faq.html"><i class="fa-solid fa-caret-right"></i>FAQs</a>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+        <div class="bottom_footer">
+            <div class="container">
+                <p>&copy; <span>DR / ESRAA EL-ALFY PHARAMACY.</span>AlL Rights Reserved.</p>
+
+                <div class="payment_img">
+                    <img src="../images/payment methods.png" alt="">
+                </div>
+            </div>
+        </div>
+
+    </footer>
+
+
+    <!--file JS-->
+    <script src="../js/products-data.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/category.js" defer></script>
+    <script src="../js/product.js" defer></script>
+    <script src="../js/main.js" defer></script>
+
+
+</body>
+
+</html>

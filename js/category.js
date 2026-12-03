@@ -14,7 +14,7 @@ window.productCardHTML = function (product, cart, favorite) {
     return `
         <div class="product">
             <div class="img_product">
-                <a href="product.html?id=${product.id}"><img src="${product.image}" alt=""></a>
+                <a href="product.html?id=${product.id}"><img src="${assetURL(product.image)}" alt=""></a>
             </div>
             <div class="stars">
                 <i class="fa-solid fa-star"></i>
@@ -30,8 +30,10 @@ window.productCardHTML = function (product, cart, favorite) {
                 <p class="old_price">${product.dosage_form}</p>
             </div>
 
+            ${stockBadgeHTML(product)}
+
             <div class="icon">
-                <span class="btn_add_cart ${isInCart ? 'active' : ''}" data-id="${product.id}">
+                <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                     <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}
                 </span>
                 <span class="icon_product ${isInFavorite ? 'active' : ''}" data-id="${product.id}">
@@ -53,6 +55,7 @@ window.bindCardButtons = function (container, data) {
             const productId = event.target.getAttribute('data-id')
             const selectedProduct = data.find(product => product.id == productId)
             if (!selectedProduct) return
+            if (!isInStock(selectedProduct)) return // out of stock: button is disabled
 
             addToCart(selectedProduct)
 
