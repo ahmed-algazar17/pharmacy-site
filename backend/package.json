@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.21.2","jsonwebtoken":"^9.0.2"},"description":"Backend API for DR / ESRAA EL-ALFY PHARMACY website (products, auth, orders, admin).","engines":{"node":">=22.5"},"main":"server.js","name":"pharmacy-site-backend","scripts":{"dev":"node --watch server.js","start":"node server.js"},"type":"commonjs","version":"1.0.0"}

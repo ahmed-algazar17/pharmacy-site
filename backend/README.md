@@ -1,0 +1,79 @@
+# Pharmacy Website — Backend
+
+Node.js + Express API for the DR / ESRAA EL-ALFY PHARMACY website.
+It serves the static site (the repo root), a REST API, and an admin page.
+
+- **Database:** SQLite via Node's built-in `node:sqlite` — no native npm packages to compile. Products are seeded automatically from `../items_home.json` on first start.
+- **Passwords:** hashed with Node's built-in `scrypt`.
+- **Sessions:** JWT (Bearer token), 7-day expiry.
+
+## Run locally
+
+```bash
+cd backend
+cp .env.example .env   # then edit .env: set JWT_SECRET and the admin login
+npm install
+npm start
+```
+
+The server starts on **http://localhost:3000** by default:
+
+- Website: http://localhost:3000/index.html
+- Admin page: http://localhost:3000/admin
+- API: http://localhost:3000/api/...
+
+## Environment variables
+
+| Variable | Required | Description |
+|---|---|---|
+| `PORT` | no | Port to listen on (default `3000`) |
+| `JWT_SECRET` | yes (in production) | Secret used to sign login tokens. Use a long random string. |
+| `ADMIN_EMAIL` | recommended | An admin user is seeded with this email on first start (if it doesn't exist yet). |
+| `ADMIN_PASSWORD` | recommended | Password for the seeded admin user. |
+| `DATABASE_PATH` | no | SQLite file path (default `backend/data/pharmacy.db`) |
+
+> Never commit a real `.env` file — it is git-ignored. Only `.env.example` (with placeholder values) is in the repo.
+
+## API summary
+
+### Public
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/products` | All products. Optional filters: `?category=drugs`, `?search=panadol` |
+| GET | `/api/products/:id` | One product |
+
+### Auth
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/auth/signup` | Body: `{ name, email, phone?, password }` → `{ token, user }` |
+| POST | `/api/auth/login` | Body: `{ email, password }` → `{ token, user }` |
+| GET | `/api/auth/me` | Current user (requires `Authorization: Bearer <token>`) |
+
+### Orders
+| Method | Endpoint | Description |
+|---|---|---|
+| POST | `/api/orders` | Create an order (guest checkout works; send the token too if logged in). Body: `{ name, phone, address, email?, payment_method?, items: [{ id, quantity }] }`. Prices and the total are calculated on the server from the database; a flat 25 EGP shipping fee is added. |
+| GET | `/api/orders/mine` | Orders of the signed-in user |
+
+Order statuses: `pending → confirmed → preparing → shipped → delivered`, or `cancelled`.
+
+### Admin (requires login with an `admin` role user)
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/admin/orders` | All orders (optional `?status=pending`) |
+| PATCH | `/api/admin/orders/:id` | Change order status. Body: `{ status }` |
+| GET | `/api/admin/products` | All products |
+| POST | `/api/admin/products` | Add a product |
+| PUT | `/api/admin/products/:id` | Edit a product |
+| DELETE | `/api/admin/products/:id` | Delete a product |
+
+## Deployment notes
+
+A simple free deployment is [Render](https://render.com) (Web Service, root directory `backend`, build `npm install`, start `npm start`, set the env vars above in the dashboard).
+
+**SQLite caveat:** on Render's free tier the filesystem is ephemeral — the SQLite database file is wiped on every redeploy/restart, which would erase users and orders. Options:
+
+1. Attach a Render **persistent disk** and set `DATABASE_PATH` to a path on it (paid), or
+2. Move to **Postgres** (e.g. Render Postgres / Supabase / Neon): the data layer is isolated in `src/db.js`, so swapping it means rewriting that one file's queries against a `DATABASE_URL` connection — the API routes stay unchanged.
+
+For local development and testing, SQLite is fine as-is.

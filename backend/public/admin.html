@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin | DR / ESRAA EL-ALFY PHARMACY</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f8; color: #222; margin: 0; }
+  header { background: #0077b6; color: #fff; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  header h1 { font-size: 19px; margin: 0; }
+  main { max-width: 1100px; margin: 24px auto; padding: 0 16px 40px; }
+  .card { background: #fff; border-radius: 12px; box-shadow: 0 1px 6px rgba(0,0,0,.08); padding: 20px; margin-bottom: 24px; }
+  h2 { margin-top: 0; color: #0077b6; font-size: 18px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; font-size: 14px; }
+  input, select, textarea { width: 100%; padding: 9px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; }
+  button { background: #0077b6; color: #fff; border: none; border-radius: 8px; padding: 9px 16px; cursor: pointer; font-size: 14px; }
+  button:hover { background: #005f87; }
+  button.danger { background: #c0392b; }
+  button.secondary { background: #6c757d; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e5e5e5; padding: 8px; text-align: left; vertical-align: top; }
+  th { background: #f0f7fb; }
+  .hidden { display: none; }
+  .error { color: #c0392b; font-weight: 600; }
+  .ok { color: #1e8449; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .items-list { font-size: 13px; color: #444; }
+  .status-select { width: auto; }
+  #loginCard { max-width: 420px; margin: 60px auto; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Pharmacy Admin</h1>
+  <button id="logoutBtn" class="secondary hidden">Log out</button>
+</header>
+
+<main>
+  <!-- Login -->
+  <div class="card" id="loginCard">
+    <h2>Admin Login</h2>
+    <form id="loginForm">
+      <label>Email</label>
+      <input type="email" id="loginEmail" required>
+      <label>Password</label>
+      <input type="password" id="loginPassword" required>
+      <p class="error" id="loginError"></p>
+      <button type="submit" style="width:100%; margin-top:10px;">Log In</button>
+    </form>
+  </div>
+
+  <div id="adminArea" class="hidden">
+    <!-- Orders -->
+    <div class="card">
+      <h2>Orders</h2>
+      <button id="refreshOrders">Refresh</button>
+      <div style="overflow-x:auto; margin-top:12px;">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Customer</th><th>Phone</th><th>Address</th><th>Items</th><th>Total</th><th>Date</th><th>Status</th></tr>
+          </thead>
+          <tbody id="ordersBody"></tbody>
+        </table>
+      </div>
+      <p id="ordersEmpty"></p>
+    </div>
+
+    <!-- Products -->
+    <div class="card">
+      <h2>Products</h2>
+      <form id="productForm">
+        <input type="hidden" id="p_id">
+        <div class="grid">
+          <div><label>Trade name *</label><input id="p_trade_name" required></div>
+          <div><label>Company</label><input id="p_company"></div>
+          <div><label>Price (EGP) *</label><input id="p_price_egp" type="number" step="0.01" min="0" required></div>
+          <div><label>Dosage form</label><input id="p_dosage_form"></div>
+          <div><label>Category</label><input id="p_category" placeholder="drugs / cosmetics / ..."></div>
+          <div><label>Image path</label><input id="p_image" placeholder="images/drugs/example.jpg"></div>
+        </div>
+        <p class="error" id="productError"></p>
+        <p class="ok" id="productOk"></p>
+        <button type="submit" id="productSubmit">Add Product</button>
+        <button type="button" class="secondary" id="productCancel">Cancel edit</button>
+      </form>
+      <div style="overflow-x:auto; margin-top:16px;">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Company</th><th>Price</th><th>Form</th><th>Category</th><th></th></tr>
+          </thead>
+          <tbody id="productsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const API = ''; // same origin
+const STATUSES = ['pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'];
+let token = localStorage.getItem('admin_token') || '';
+
+function headers() {
+  return { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token };
+}
+
+async function api(path, options = {}) {
+  const res = await fetch(API + path, { ...options, headers: { ...headers(), ...(options.headers || {}) } });
+  if (res.status === 401 || res.status === 403) { logout(); throw new Error('Session expired — please log in again'); }
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new Error((data && data.error) || ('Request failed: ' + res.status));
+  return data;
+}
+
+function showAdmin() {
+  document.getElementById('loginCard').classList.add('hidden');
+  document.getElementById('adminArea').classList.remove('hidden');
+  document.getElementById('logoutBtn').classList.remove('hidden');
+  loadOrders();
+  loadProducts();
+}
+
+function logout() {
+  token = '';
+  localStorage.removeItem('admin_token');
+  document.getElementById('loginCard').classList.remove('hidden');
+  document.getElementById('adminArea').classList.add('hidden');
+  document.getElementById('logoutBtn').classList.add('hidden');
+}
+document.getElementById('logoutBtn').addEventListener('click', logout);
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('loginError');
+  err.textContent = '';
+  try {
+    const res = await fetch(API + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: document.getElementById('loginEmail').value,
+        password: document.getElementById('loginPassword').value,
+      }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Login failed');
+    if (data.user.role !== 'admin') throw new Error('This account is not an admin');
+    token = data.token;
+    localStorage.setItem('admin_token', token);
+    showAdmin();
+  } catch (ex) {
+    err.textContent = ex.message;
+  }
+});
+
+// --- Orders ---
+async function loadOrders() {
+  const body = document.getElementById('ordersBody');
+  const empty = document.getElementById('ordersEmpty');
+  body.innerHTML = '';
+  try {
+    const orders = await api('/api/admin/orders');
+    empty.textContent = orders.length ? '' : 'No orders yet.';
+    for (const o of orders) {
+      const tr = document.createElement('tr');
+      const itemsText = o.items.map(i => `${i.trade_name} × ${i.quantity}`).join('<br>');
+      tr.innerHTML = `
+        <td>${o.id}</td>
+        <td>${o.customer_name}${o.email ? '<br><small>' + o.email + '</small>' : ''}</td>
+        <td>${o.phone}</td>
+        <td>${o.address}</td>
+        <td class="items-list">${itemsText}</td>
+        <td>${o.total} EGP</td>
+        <td>${o.created_at}</td>
+        <td></td>`;
+      const select = document.createElement('select');
+      select.className = 'status-select';
+      for (const s of STATUSES) {
+        const opt = document.createElement('option');
+        opt.value = s; opt.textContent = s;
+        if (s === o.status) opt.selected = true;
+        select.appendChild(opt);
+      }
+      select.addEventListener('change', async () => {
+        try {
+          await api('/api/admin/orders/' + o.id, { method: 'PATCH', body: JSON.stringify({ status: select.value }) });
+        } catch (ex) { alert(ex.message); loadOrders(); }
+      });
+      tr.lastElementChild.appendChild(select);
+      body.appendChild(tr);
+    }
+  } catch (ex) {
+    empty.textContent = ex.message;
+  }
+}
+document.getElementById('refreshOrders').addEventListener('click', loadOrders);
+
+// --- Products ---
+async function loadProducts() {
+  const body = document.getElementById('productsBody');
+  body.innerHTML = '';
+  const products = await api('/api/admin/products');
+  for (const p of products) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td>`;
+    const td = document.createElement('td');
+    const editBtn = document.createElement('button');
+    editBtn.textContent = 'Edit';
+    editBtn.className = 'secondary';
+    editBtn.addEventListener('click', () => fillProductForm(p));
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.className = 'danger';
+    delBtn.addEventListener('click', async () => {
+      if (!confirm('Delete product "' + p.trade_name + '"?')) return;
+      await api('/api/admin/products/' + p.id, { method: 'DELETE' });
+      loadProducts();
+    });
+    td.appendChild(editBtn);
+    td.appendChild(document.createTextNode(' '));
+    td.appendChild(delBtn);
+    tr.appendChild(td);
+    body.appendChild(tr);
+  }
+}
+
+function fillProductForm(p) {
+  document.getElementById('p_id').value = p.id;
+  document.getElementById('p_trade_name').value = p.trade_name || '';
+  document.getElementById('p_company').value = p.company || '';
+  document.getElementById('p_price_egp').value = p.price_egp;
+  document.getElementById('p_dosage_form').value = p.dosage_form || '';
+  document.getElementById('p_category').value = p.category || '';
+  document.getElementById('p_image').value = p.image || '';
+  document.getElementById('productSubmit').textContent = 'Save Changes';
+  window.scrollTo({ top: document.getElementById('productForm').offsetTop - 80, behavior: 'smooth' });
+}
+
+function resetProductForm() {
+  document.getElementById('productForm').reset();
+  document.getElementById('p_id').value = '';
+  document.getElementById('productSubmit').textContent = 'Add Product';
+  document.getElementById('productError').textContent = '';
+  document.getElementById('productOk').textContent = '';
+}
+document.getElementById('productCancel').addEventListener('click', resetProductForm);
+
+document.getElementById('productForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('productError');
+  const ok = document.getElementById('productOk');
+  err.textContent = ''; ok.textContent = '';
+  const id = document.getElementById('p_id').value;
+  const payload = {
+    trade_name: document.getElementById('p_trade_name').value,
+    company: document.getElementById('p_company').value,
+    price_egp: Number(document.getElementById('p_price_egp').value),
+    dosage_form: document.getElementById('p_dosage_form').value,
+    category: document.getElementById('p_category').value,
+    image: document.getElementById('p_image').value,
+  };
+  try {
+    if (id) {
+      await api('/api/admin/products/' + id, { method: 'PUT', body: JSON.stringify(payload) });
+      ok.textContent = 'Product updated.';
+    } else {
+      await api('/api/admin/products', { method: 'POST', body: JSON.stringify(payload) });
+      ok.textContent = 'Product added.';
+    }
+    resetProductForm();
+    document.getElementById('productOk').textContent = ok.textContent;
+    loadProducts();
+  } catch (ex) {
+    err.textContent = ex.message;
+  }
+});
+
+if (token) showAdmin();
+</script>
+</body>
+</html>
