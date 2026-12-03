@@ -63,3 +63,66 @@
 .product-card button:hover {
     background: #008fcc;
 }
+
+/* ==== PRODUCT DETAIL (product.html?id=...) ==== */
+.product-detail .container {
+    padding: 40px 60px;
+}
+.detail-card {
+    display: flex;
+    gap: 40px;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+.detail-img {
+    flex: 1;
+    min-width: 260px;
+    text-align: center;
+}
+.detail-img img {
+    max-width: 100%;
+    max-height: 340px;
+    object-fit: contain;
+    border-radius: 8px;
+}
+.detail-info {
+    flex: 1;
+    min-width: 260px;
+}
+.detail-name {
+    font-size: 26px;
+    margin-bottom: 10px;
+}
+.detail-meta {
+    margin: 8px 0;
+    color: #444;
+}
+.detail-info .price {
+    font-size: 22px;
+    margin: 15px 0;
+}
+.detail-back {
+    margin-top: 20px;
+}
+.detail-back a {
+    color: #00bfff;
+    text-decoration: none;
+}
+.detail-back a:hover {
+    text-decoration: underline;
+}
+.detail-message {
+    text-align: center;
+    font-size: 18px;
+    color: #555;
+    padding: 40px 0;
+}
+.detail-message a {
+    color: #00bfff;
+}
+
+@media (max-width: 768px) {
+    .product-detail .container {
+        padding: 30px 20px;
+    }
+}
