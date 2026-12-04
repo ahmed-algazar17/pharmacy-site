@@ -12,27 +12,27 @@ loadProducts()
         // Pages without the home swipers (about, faq, ...) have nothing to render.
         if (!swiper_items_sale && !swiper_cosmotics) return
 
-        data.forEach(product => {
-            if (product.category == "drugs") {
+        // The home sliders are a showcase: rendering the whole catalog
+        // (3,306 products) froze the page, so each slider shows a capped
+        // selection — in-stock products first. The full catalog lives on
+        // the category pages and in search.
+        const HOME_SLIDER_LIMIT = 60
 
-                const isInCart = cart.some(cartItem => cartItem.id === product.id)
+        function showcase(products) {
+            const inStock = products.filter(p => isInStock(p))
+            const rest = products.filter(p => !isInStock(p))
+            return inStock.concat(rest).slice(0, HOME_SLIDER_LIMIT)
+        }
 
-                swiper_items_sale.innerHTML +=
-
-                    `
-                
+        function cardHTML(product) {
+            const isInCart = cart.some(cartItem => cartItem.id === product.id)
+            return `
                     <div class="swiper-slide product">
                         <!-- <span class="sale_present">50%</span> -->
                         <div class="img_product">
-                            <a href="${pageURL('product.html')}?id=${product.id}"><img src="${assetURL(product.image)}" alt=""></a>
+                            <a href="${pageURL('product.html')}?id=${product.id}"><img loading="lazy" src="${assetURL(product.image)}" alt=""></a>
                         </div>
-                        <div class="stars">
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                        </div>
+                        ${starsHTML(product.rating_avg, product.rating_count)}
                         <p class="name_product"><a href="${pageURL('product.html')}?id=${product.id}">${product.trade_name}</a></p>
 
                         <div class="price">
@@ -52,54 +52,20 @@ loadProducts()
                         </div>
 
                     </div>
-                
                 `
-            };
-        });
+        }
 
-        data.forEach(product => {
+        // Build each slider's HTML in one string and assign it once —
+        // the old per-product `innerHTML +=` re-parsed the whole slider
+        // on every product and locked the tab with a big catalog.
+        if (swiper_items_sale) {
+            const drugs = data.filter(product => product.category == "drugs")
+            swiper_items_sale.innerHTML = showcase(drugs).map(cardHTML).join("")
+        }
 
-            if (product.category == "cosmetics") {
-                const isInCart = cart.some(cartItem => cartItem.id === product.id)
-
-
-                swiper_cosmotics.innerHTML +=
-                    `
-                    <div class="swiper-slide product">
-                        <!-- <span class="sale_present">50%</span> -->
-                        <div class="img_product">
-                            <a href="${pageURL('product.html')}?id=${product.id}"><img src="${assetURL(product.image)}" alt=""></a>
-                        </div>
-                        <div class="stars">
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                            <i class="fa-solid fa-star"></i>
-                        </div>
-                        <p class="name_product"><a href="${pageURL('product.html')}?id=${product.id}">${product.trade_name}</a></p>
-
-                        <div class="price">
-                            <p><span>${product.price_egp}</span></p>
-                            <p class="old_price">${product.dosage_form}</p>
-                        </div>
-
-                        ${stockBadgeHTML(product)}
-
-                        <div class="icon">
-                            <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
-                                <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}
-                            </span>
-                            <span class="icon_product ${favorite.some(favItem => favItem.id === product.id) ? 'active' : ''}" data-id="${product.id}">
-                                <i class="fa-regular fa-heart"></i>
-                            </span>
-                        </div>
-
-                    </div>
-                
-                `
-
-            }
-        });
+        if (swiper_cosmotics) {
+            const cosmetics = data.filter(product => product.category == "cosmetics")
+            swiper_cosmotics.innerHTML = showcase(cosmetics).map(cardHTML).join("")
+        }
 
   })

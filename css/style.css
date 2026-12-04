@@ -609,6 +609,11 @@ img {
     font-size: 14px;
 }
 
+.stars .rating-count {
+    color: #777;
+    font-size: 13px;
+}
+
 .price {
     display: flex;
     gap: 12px;

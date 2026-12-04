@@ -26,7 +26,16 @@
   .ok { color: #1e8449; font-weight: 600; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
   .items-list { font-size: 13px; color: #444; }
-  .status-select { width: auto; }
+  .status-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #e8f1f8; color: #005f87; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .status-badge.status-delivered { background: #e3f4e8; color: #1e8449; }
+  .status-badge.status-cancelled { background: #fbe9e7; color: #c0392b; }
+  .next-btn { white-space: nowrap; }
+  .cancel-btn { padding: 6px 12px; font-size: 13px; }
+  .stock-cell { white-space: nowrap; }
+  .stock-cell button { padding: 5px 10px; }
+  .stock-input { width: 64px; display: inline-block; padding: 5px; text-align: center; }
+  .stock-saved { color: #1e8449; font-weight: 600; font-size: 12px; }
+  tr.stock-flash td { background: #e3f4e8; transition: background .3s; }
   #loginCard { max-width: 420px; margin: 60px auto; }
 </style>
 </head>
@@ -82,6 +91,21 @@
       <p id="messagesEmpty"></p>
     </div>
 
+    <!-- Reviews -->
+    <div class="card">
+      <h2>Reviews</h2>
+      <button id="refreshReviews">Refresh</button>
+      <div style="overflow-x:auto; margin-top:12px;">
+        <table>
+          <thead>
+            <tr><th>#</th><th>Product</th><th>Author</th><th>Rating</th><th>Comment</th><th>Date</th><th></th></tr>
+          </thead>
+          <tbody id="reviewsBody"></tbody>
+        </table>
+      </div>
+      <p id="reviewsEmpty"></p>
+    </div>
+
     <!-- Products -->
     <div class="card">
       <h2>Products</h2>
@@ -115,7 +139,17 @@
 
 <script>
 const API = ''; // same origin
-const STATUSES = ['pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'];
+// Orders advance one stage per click of a single "next step" button —
+// there is no free-form status dropdown anymore. The labels say exactly
+// what the click does; "✔ تأكيد الطلب" (pending → confirmed) is also the
+// moment the backend deducts the order's stock.
+const NEXT_STEP = {
+  pending:   { status: 'confirmed', label: '✔ تأكيد الطلب' },
+  confirmed: { status: 'preparing', label: 'بدء التجهيز' },
+  preparing: { status: 'shipped',   label: 'تم التجهيز والشحن' },
+  shipped:   { status: 'delivered', label: 'تم التوصيل' },
+};
+const FINAL_STATUSES = ['delivered', 'cancelled'];
 let token = localStorage.getItem('admin_token') || '';
 
 function headers() {
@@ -137,6 +171,7 @@ function showAdmin() {
   loadOrders();
   loadProducts();
   loadMessages();
+  loadReviews();
 }
 
 function logout() {
@@ -192,20 +227,46 @@ async function loadOrders() {
         <td>${o.total} EGP</td>
         <td>${o.created_at}</td>
         <td></td>`;
-      const select = document.createElement('select');
-      select.className = 'status-select';
-      for (const s of STATUSES) {
-        const opt = document.createElement('option');
-        opt.value = s; opt.textContent = s;
-        if (s === o.status) opt.selected = true;
-        select.appendChild(opt);
-      }
-      select.addEventListener('change', async () => {
+      const cell = tr.lastElementChild;
+
+      const badge = document.createElement('span');
+      badge.className = 'status-badge status-' + o.status;
+      badge.textContent = o.status;
+      cell.appendChild(badge);
+
+      const setStatus = async (btn, status) => {
+        btn.disabled = true;
         try {
-          await api('/api/admin/orders/' + o.id, { method: 'PATCH', body: JSON.stringify({ status: select.value }) });
-        } catch (ex) { alert(ex.message); loadOrders(); }
-      });
-      tr.lastElementChild.appendChild(select);
+          await api('/api/admin/orders/' + o.id, { method: 'PATCH', body: JSON.stringify({ status }) });
+        } catch (ex) {
+          // e.g. confirming with insufficient stock: show the backend's
+          // message and leave the row exactly as it was.
+          alert(ex.message);
+        }
+        loadOrders();
+      };
+
+      const next = NEXT_STEP[o.status];
+      if (next) {
+        const nextBtn = document.createElement('button');
+        nextBtn.className = 'next-btn';
+        nextBtn.textContent = next.label;
+        nextBtn.addEventListener('click', () => setStatus(nextBtn, next.status));
+        cell.appendChild(document.createTextNode(' '));
+        cell.appendChild(nextBtn);
+      }
+
+      if (!FINAL_STATUSES.includes(o.status)) {
+        const cancelBtn = document.createElement('button');
+        cancelBtn.className = 'danger cancel-btn';
+        cancelBtn.textContent = 'إلغاء';
+        cancelBtn.addEventListener('click', () => {
+          if (confirm('إلغاء الطلب رقم ' + o.id + '؟')) setStatus(cancelBtn, 'cancelled');
+        });
+        cell.appendChild(document.createTextNode(' '));
+        cell.appendChild(cancelBtn);
+      }
+
       body.appendChild(tr);
     }
   } catch (ex) {
@@ -233,6 +294,37 @@ async function loadMessages() {
 }
 document.getElementById('refreshMessages').addEventListener('click', loadMessages);
 
+// --- Reviews ---
+async function loadReviews() {
+  const body = document.getElementById('reviewsBody');
+  const empty = document.getElementById('reviewsEmpty');
+  body.innerHTML = '';
+  try {
+    const reviews = await api('/api/admin/reviews');
+    empty.textContent = reviews.length ? '' : 'No reviews yet.';
+    for (const r of reviews) {
+      const tr = document.createElement('tr');
+      const stars = '★'.repeat(r.rating) + '☆'.repeat(5 - r.rating);
+      tr.innerHTML = `<td>${r.id}</td><td>${r.product_name || ('#' + r.product_id)}</td><td>${r.author_name || ''}</td><td>${stars} (${r.rating})</td><td>${r.comment || ''}</td><td>${r.created_at}</td>`;
+      const td = document.createElement('td');
+      const delBtn = document.createElement('button');
+      delBtn.textContent = 'Delete';
+      delBtn.className = 'danger';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('Delete this review by "' + (r.author_name || '') + '"?')) return;
+        await api('/api/admin/reviews/' + r.id, { method: 'DELETE' });
+        loadReviews();
+      });
+      td.appendChild(delBtn);
+      tr.appendChild(td);
+      body.appendChild(tr);
+    }
+  } catch (ex) {
+    empty.textContent = ex.message;
+  }
+}
+document.getElementById('refreshReviews').addEventListener('click', loadReviews);
+
 // --- Products ---
 async function loadProducts() {
   const body = document.getElementById('productsBody');
@@ -240,7 +332,71 @@ async function loadProducts() {
   const products = await api('/api/admin/products');
   for (const p of products) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td><td>${p.stock ?? 0}</td>`;
+    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td>`;
+
+    // Inline stock (الرصيد) editor: type a value and press ✓ (or Enter),
+    // or use − / + which save immediately — no need to open the edit form.
+    const stockTd = document.createElement('td');
+    stockTd.className = 'stock-cell';
+    let currentStock = p.stock ?? 0;
+
+    const minusBtn = document.createElement('button');
+    minusBtn.className = 'secondary';
+    minusBtn.textContent = '−';
+    const stockInput = document.createElement('input');
+    stockInput.type = 'number';
+    stockInput.min = '0';
+    stockInput.step = '1';
+    stockInput.className = 'stock-input';
+    stockInput.value = currentStock;
+    const plusBtn = document.createElement('button');
+    plusBtn.className = 'secondary';
+    plusBtn.textContent = '+';
+    const saveBtn = document.createElement('button');
+    saveBtn.textContent = '✓';
+    saveBtn.title = 'حفظ الرصيد';
+    const savedMsg = document.createElement('span');
+    savedMsg.className = 'stock-saved';
+
+    const saveStock = async (value) => {
+      const n = Number(value);
+      if (!Number.isInteger(n) || n < 0) {
+        alert('الرصيد لازم يكون رقم صحيح صفر أو أكتر');
+        stockInput.value = currentStock;
+        return;
+      }
+      if (n === currentStock) { stockInput.value = currentStock; return; }
+      minusBtn.disabled = plusBtn.disabled = saveBtn.disabled = true;
+      try {
+        await api('/api/admin/products/' + p.id, { method: 'PUT', body: JSON.stringify({ stock: n }) });
+        currentStock = n;
+        stockInput.value = n;
+        savedMsg.textContent = ' تم الحفظ ✓';
+        tr.classList.add('stock-flash');
+        setTimeout(() => { savedMsg.textContent = ''; tr.classList.remove('stock-flash'); }, 1500);
+      } catch (ex) {
+        alert(ex.message);
+        stockInput.value = currentStock;
+      } finally {
+        minusBtn.disabled = plusBtn.disabled = saveBtn.disabled = false;
+      }
+    };
+    minusBtn.addEventListener('click', () => saveStock((Number(stockInput.value) || 0) - 1));
+    plusBtn.addEventListener('click', () => saveStock((Number(stockInput.value) || 0) + 1));
+    saveBtn.addEventListener('click', () => saveStock(stockInput.value));
+    stockInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') saveStock(stockInput.value); });
+    stockInput.addEventListener('change', () => saveStock(stockInput.value));
+
+    stockTd.appendChild(minusBtn);
+    stockTd.appendChild(document.createTextNode(' '));
+    stockTd.appendChild(stockInput);
+    stockTd.appendChild(document.createTextNode(' '));
+    stockTd.appendChild(plusBtn);
+    stockTd.appendChild(document.createTextNode(' '));
+    stockTd.appendChild(saveBtn);
+    stockTd.appendChild(savedMsg);
+    tr.appendChild(stockTd);
+
     const td = document.createElement('td');
     const editBtn = document.createElement('button');
     editBtn.textContent = 'Edit';

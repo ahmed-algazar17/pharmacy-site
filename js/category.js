@@ -14,15 +14,9 @@ window.productCardHTML = function (product, cart, favorite) {
     return `
         <div class="product">
             <div class="img_product">
-                <a href="product.html?id=${product.id}"><img src="${assetURL(product.image)}" alt=""></a>
+                <a href="product.html?id=${product.id}"><img loading="lazy" src="${assetURL(product.image)}" alt=""></a>
             </div>
-            <div class="stars">
-                <i class="fa-solid fa-star"></i>
-                <i class="fa-solid fa-star"></i>
-                <i class="fa-solid fa-star"></i>
-                <i class="fa-solid fa-star"></i>
-                <i class="fa-solid fa-star"></i>
-            </div>
+            ${starsHTML(product.rating_avg, product.rating_count)}
             <p class="name_product"><a href="product.html?id=${product.id}">${product.trade_name}</a></p>
 
             <div class="price">

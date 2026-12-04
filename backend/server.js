@@ -48,9 +48,16 @@ app.use((req, res, next) => {
 // Products (public)
 // ---------------------------------------------------------------------------
 
+// Rating aggregates are computed from the reviews table on every read, so
+// product payloads always carry the live average. Products without any
+// reviews get rating_avg = null and rating_count = 0.
+const RATING_COLUMNS = `
+  (SELECT ROUND(AVG(rating), 2) FROM reviews WHERE product_id = products.id) AS rating_avg,
+  (SELECT COUNT(*) FROM reviews WHERE product_id = products.id) AS rating_count`;
+
 app.get('/api/products', (req, res) => {
   const { category, search } = req.query;
-  let sql = 'SELECT * FROM products WHERE 1=1';
+  let sql = `SELECT products.*, ${RATING_COLUMNS} FROM products WHERE 1=1`;
   const params = [];
   if (category) {
     sql += ' AND category = ?';
@@ -65,9 +72,73 @@ app.get('/api/products', (req, res) => {
 });
 
 app.get('/api/products/:id', (req, res) => {
-  const product = db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id);
+  const product = db
+    .prepare(`SELECT products.*, ${RATING_COLUMNS} FROM products WHERE id = ?`)
+    .get(req.params.id);
   if (!product) return res.status(404).json({ error: 'Product not found' });
   res.json(product);
+});
+
+// ---------------------------------------------------------------------------
+// Reviews (public read, customer write)
+// ---------------------------------------------------------------------------
+
+function reviewStats(productId) {
+  const stats = db
+    .prepare('SELECT ROUND(AVG(rating), 2) AS average, COUNT(*) AS count FROM reviews WHERE product_id = ?')
+    .get(productId);
+  return { average: stats.average, count: stats.count };
+}
+
+app.get('/api/products/:id/reviews', (req, res) => {
+  const product = db.prepare('SELECT id FROM products WHERE id = ?').get(req.params.id);
+  if (!product) return res.status(404).json({ error: 'Product not found' });
+  const reviews = db
+    .prepare(
+      `SELECT id, product_id, user_id, author_name, rating, comment, created_at
+       FROM reviews WHERE product_id = ? ORDER BY id DESC`
+    )
+    .all(product.id);
+  res.json({ ...reviewStats(product.id), reviews });
+});
+
+// Post (or update) the signed-in customer's review of a product.
+// One review per customer per product: posting again replaces it.
+app.post('/api/products/:id/reviews', requireAuth, (req, res) => {
+  if (req.user.role !== 'customer') {
+    return res.status(403).json({ error: 'Only customers can write reviews' });
+  }
+  const product = db.prepare('SELECT id FROM products WHERE id = ?').get(req.params.id);
+  if (!product) return res.status(404).json({ error: 'Product not found' });
+
+  const { rating, comment, name } = req.body || {};
+  const value = Number(rating);
+  if (!Number.isInteger(value) || value < 1 || value > 5) {
+    return res.status(400).json({ error: 'Rating must be a whole number between 1 and 5' });
+  }
+  const user = db.prepare('SELECT name FROM users WHERE id = ?').get(req.user.sub);
+  const authorName =
+    (name && String(name).trim()) || (user && user.name) || req.user.name || 'Customer';
+  const text = comment ? String(comment).trim().slice(0, 1000) : '';
+
+  const existing = db
+    .prepare('SELECT id FROM reviews WHERE product_id = ? AND user_id = ?')
+    .get(product.id, req.user.sub);
+  let reviewId;
+  if (existing) {
+    db.prepare(
+      `UPDATE reviews SET author_name = ?, rating = ?, comment = ?, created_at = datetime('now')
+       WHERE id = ?`
+    ).run(authorName, value, text, existing.id);
+    reviewId = existing.id;
+  } else {
+    const result = db
+      .prepare('INSERT INTO reviews (product_id, user_id, author_name, rating, comment) VALUES (?, ?, ?, ?, ?)')
+      .run(product.id, req.user.sub, authorName, value, text);
+    reviewId = result.lastInsertRowid;
+  }
+  const review = db.prepare('SELECT * FROM reviews WHERE id = ?').get(reviewId);
+  res.status(existing ? 200 : 201).json({ review, ...reviewStats(product.id) });
 });
 
 // ---------------------------------------------------------------------------
@@ -229,18 +300,89 @@ adminRouter.get('/orders', (req, res) => {
 });
 
 const ORDER_STATUSES = ['pending', 'confirmed', 'preparing', 'shipped', 'delivered', 'cancelled'];
+// Statuses an order passes through AFTER its stock has been deducted
+// (deduction happens exactly once, at confirmation). Cancelling from one
+// of these returns the items to stock; cancelling a still-pending order
+// touches no stock, because nothing was ever taken out.
+const STOCK_DEDUCTED_STATUSES = ['confirmed', 'preparing', 'shipped'];
+
 adminRouter.patch('/orders/:id', (req, res) => {
   const { status } = req.body || {};
   if (!ORDER_STATUSES.includes(status)) {
     return res.status(400).json({ error: `Status must be one of: ${ORDER_STATUSES.join(', ')}` });
   }
-  const result = db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, req.params.id);
-  if (result.changes === 0) return res.status(404).json({ error: 'Order not found' });
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+
+  // Aggregate quantities per product (an order could list a product on
+  // more than one line) so checks and updates use the true totals.
+  const totals = new Map();
+  for (const item of JSON.parse(order.items)) {
+    const quantity = Number(item.quantity) || 0;
+    if (quantity > 0) totals.set(item.id, (totals.get(item.id) || 0) + quantity);
+  }
+
+  const getProduct = db.prepare('SELECT * FROM products WHERE id = ?');
+  const decrementStock = db.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?');
+  const restoreStock = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
+
+  let failure = null;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    if (status === 'confirmed' && order.status === 'pending') {
+      // Confirmation is the moment stock is actually taken. Check every
+      // line first; if anything is short, the whole confirmation is
+      // rejected — the order stays pending and stock is untouched.
+      for (const [productId, quantity] of totals) {
+        const product = getProduct.get(productId);
+        if (!product || quantity > product.stock) {
+          failure = `Not enough stock for ${product ? product.trade_name : productId}`;
+          break;
+        }
+      }
+      if (!failure) {
+        for (const [productId, quantity] of totals) {
+          decrementStock.run(quantity, productId);
+        }
+      }
+    }
+    if (!failure) {
+      db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, req.params.id);
+      if (status === 'cancelled' && STOCK_DEDUCTED_STATUSES.includes(order.status)) {
+        for (const [productId, quantity] of totals) {
+          restoreStock.run(quantity, productId);
+        }
+      }
+    }
+    db.exec(failure ? 'ROLLBACK' : 'COMMIT');
+  } catch (err) {
+    try { db.exec('ROLLBACK'); } catch { /* already rolled back */ }
+    console.error('[admin] Failed to update order status:', err);
+    return res.status(500).json({ error: 'Could not update order' });
+  }
+  if (failure) return res.status(400).json({ error: failure });
   res.json({ order: presentOrder(db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id)) });
 });
 
 adminRouter.get('/messages', (req, res) => {
   res.json(db.prepare('SELECT * FROM messages ORDER BY id DESC').all());
+});
+
+adminRouter.get('/reviews', (req, res) => {
+  const reviews = db
+    .prepare(
+      `SELECT reviews.*, products.trade_name AS product_name
+       FROM reviews LEFT JOIN products ON products.id = reviews.product_id
+       ORDER BY reviews.id DESC LIMIT 500`
+    )
+    .all();
+  res.json(reviews);
+});
+
+adminRouter.delete('/reviews/:id', (req, res) => {
+  const result = db.prepare('DELETE FROM reviews WHERE id = ?').run(req.params.id);
+  if (result.changes === 0) return res.status(404).json({ error: 'Review not found' });
+  res.status(204).end();
 });
 
 adminRouter.get('/products', (req, res) => {

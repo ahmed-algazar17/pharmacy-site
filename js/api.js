@@ -79,6 +79,26 @@
             : '<span class="stock-badge out-of-stock">غير متوفر</span>';
     };
 
+    // Real rating stars, driven by the API's rating_avg / rating_count.
+    // Returns '' when there is nothing to show (no reviews yet, or the
+    // static fallback data, which carries no ratings). Pass only an
+    // average (no count) to render the stars of a single review.
+    window.starsHTML = function (ratingAvg, ratingCount) {
+        const avg = Number(ratingAvg);
+        if (!avg || avg <= 0) return '';
+        const hasCount = ratingCount !== undefined && ratingCount !== null;
+        const count = hasCount ? Number(ratingCount) || 0 : 0;
+        if (hasCount && count <= 0) return '';
+        let stars = '';
+        for (let i = 1; i <= 5; i++) {
+            if (avg >= i - 0.25) stars += '<i class="fa-solid fa-star"></i>';
+            else if (avg >= i - 0.75) stars += '<i class="fa-solid fa-star-half-stroke"></i>';
+            else stars += '<i class="fa-regular fa-star"></i>';
+        }
+        const countHTML = hasCount ? ' <span class="rating-count">(' + count + ')</span>' : '';
+        return '<div class="stars">' + stars + countHTML + '</div>';
+    };
+
     window.getAuthToken = function () {
         return localStorage.getItem('token');
     };
