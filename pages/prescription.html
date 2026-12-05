@@ -292,8 +292,12 @@
             form.append('notes', document.getElementById('rxNotes').value.trim());
             rxFiles.forEach(file => form.append('images', file));
             try {
+                // When the customer is logged in, send their token so the
+                // request is linked to their account (it — and any order
+                // made from it — then shows in "روشتاتي" / My Orders).
                 const response = await fetch(window.API_BASE + '/api/prescriptions', {
                     method: 'POST',
+                    headers: (window.authHeaders ? window.authHeaders() : {}),
                     body: form
                 });
                 const data = await response.json().catch(() => ({}));

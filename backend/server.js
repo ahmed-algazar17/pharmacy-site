@@ -40,7 +40,7 @@ app.use(express.json({ limit: '1mb' }));
 // --- Simple CORS (the site may be opened from a different origin in dev) ---
 app.use((req, res, next) => {
   res.header('Access-Control-Allow-Origin', '*');
-  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Bot-Token');
   res.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
@@ -418,7 +418,45 @@ function presentPrescription(row) {
   if (!row) return row;
   let images = [];
   try { images = JSON.parse(row.images || '[]'); } catch { images = []; }
-  return { ...row, images };
+  // The AI reading is stored as JSON text; hand it to API consumers
+  // already parsed (null when no reading has been posted yet).
+  let reading = null;
+  if (row.ai_reading) {
+    try { reading = JSON.parse(row.ai_reading); } catch { reading = null; }
+  }
+  return { ...row, images, ai_reading: reading };
+}
+
+// Stream one uploaded prescription photo for a request row. Shared by
+// the admin route and the AI-reader bot route — both are authenticated,
+// just by different credentials; the files are never public static
+// content (see the /backend/uploads block further down).
+function streamPrescriptionImage(row, index, res) {
+  const { images } = presentPrescription(row);
+  const filename = images[Number(index)];
+  if (!filename) return res.status(404).json({ error: 'Image not found' });
+  const filePath = path.join(UPLOADS_DIR, path.basename(filename));
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Image file missing' });
+  return res.sendFile(filePath);
+}
+
+// Catalog search shared by the AI-reader bot endpoint: matches the
+// English and Arabic trade names and the company. (The products table
+// carries no separate scientific-name column — scientific names are
+// part of the trade names in this catalog.) Returns at most `limit`
+// rows in the shape the reader needs to pick match product ids.
+function searchProducts(q, limit = 10) {
+  const like = `%${String(q || '').trim()}%`;
+  if (like === '%%') return [];
+  return db
+    .prepare(
+      `SELECT id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, stock, strips_per_box
+       FROM products
+       WHERE trade_name LIKE ? OR trade_name_ar LIKE ? OR company LIKE ?
+       ORDER BY id ASC LIMIT ?`
+    )
+    .all(like, like, like, limit)
+    .map(presentProduct);
 }
 
 function removePrescriptionFiles(row) {
@@ -429,8 +467,11 @@ function removePrescriptionFiles(row) {
 }
 
 // Submit a prescription request. Works for guests — name + phone and at
-// least one prescription photo are required.
-app.post('/api/prescriptions', (req, res) => {
+// least one prescription photo are required. When the customer is
+// logged in (a valid token rides along, decoded by optionalAuth before
+// the upload runs), the request is linked to their account so it — and
+// any order created from it — shows up in their account page.
+app.post('/api/prescriptions', optionalAuth, (req, res) => {
   prescriptionUpload.array('images', 3)(req, res, (err) => {
     if (err) {
       const message = err.code === 'LIMIT_FILE_SIZE'
@@ -447,9 +488,11 @@ app.post('/api/prescriptions', (req, res) => {
     if (files.length === 0) {
       return res.status(400).json({ error: 'Please attach at least one prescription image' });
     }
+    const userId = req.user && req.user.role === 'customer' ? req.user.sub : null;
     const result = db
-      .prepare('INSERT INTO prescription_requests (customer_name, phone, notes, images) VALUES (?, ?, ?, ?)')
+      .prepare('INSERT INTO prescription_requests (user_id, customer_name, phone, notes, images) VALUES (?, ?, ?, ?, ?)')
       .run(
+        userId,
         String(name).trim(),
         String(phone).trim(),
         notes ? String(notes).trim() : '',
@@ -458,6 +501,23 @@ app.post('/api/prescriptions', (req, res) => {
     const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(result.lastInsertRowid);
     res.status(201).json({ request: presentPrescription(row) });
   });
+});
+
+// The signed-in customer's own prescription requests, each with the
+// order created from it (id + live status) when there is one — so the
+// customer follows a prescription exactly like a normal order.
+app.get('/api/prescriptions/mine', requireAuth, (req, res) => {
+  const rows = db
+    .prepare(
+      `SELECT pr.id, pr.customer_name, pr.phone, pr.notes, pr.status, pr.ai_status,
+              pr.created_at, pr.order_id, o.status AS order_status
+       FROM prescription_requests pr
+       LEFT JOIN orders o ON o.id = pr.order_id
+       WHERE pr.user_id = ?
+       ORDER BY pr.id DESC`
+    )
+    .all(req.user.sub);
+  res.json(rows);
 });
 
 // ---------------------------------------------------------------------------
@@ -621,12 +681,98 @@ adminRouter.get('/prescriptions', (req, res) => {
 adminRouter.get('/prescriptions/:id/image/:index', (req, res) => {
   const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Prescription request not found' });
-  const { images } = presentPrescription(row);
-  const filename = images[Number(req.params.index)];
-  if (!filename) return res.status(404).json({ error: 'Image not found' });
-  const filePath = path.join(UPLOADS_DIR, path.basename(filename));
-  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Image file missing' });
-  res.sendFile(filePath);
+  streamPrescriptionImage(row, req.params.index, res);
+});
+
+// Phone comparison key for matching a guest prescription to an
+// existing customer account: digits only, country prefix removed
+// (+20 / 0020 / a leading 20), compared by the last 10 digits (an
+// Egyptian mobile is 01xxxxxxxxx — the trailing 10 digits identify
+// the line regardless of how the number was typed). Returns null for
+// anything too short to be a mobile number.
+function phoneKey(value) {
+  let digits = String(value || '').replace(/\D/g, '');
+  if (digits.startsWith('0020')) digits = digits.slice(4);
+  else if (digits.startsWith('20') && digits.length > 10) digits = digits.slice(2);
+  if (digits.length < 10) return null;
+  return digits.slice(-10);
+}
+
+// Whose account an order created from a prescription belongs to: the
+// account the request was submitted from when there is one; otherwise
+// an existing customer account whose saved phone matches the
+// prescription's phone; otherwise null (a plain guest order).
+function prescriptionOwnerId(row) {
+  if (row.user_id) return row.user_id;
+  const target = phoneKey(row.phone);
+  if (!target) return null;
+  const customers = db.prepare("SELECT id, phone FROM users WHERE role = 'customer'").all();
+  const match = customers.find(u => phoneKey(u.phone) === target);
+  return match ? match.id : null;
+}
+
+// Turn the admin-confirmed lines of a prescription's AI reading into a
+// regular order. The admin page sends the lines he confirmed —
+// [{ product_id, quantity }] — after reviewing (and possibly fixing)
+// the reader's matches. Prices are taken from the database, exactly
+// like a storefront order; the order is a normal cash-on-delivery
+// 'pending' order in the customer's name, linked to the customer's
+// account whenever one can be identified (see prescriptionOwnerId) so
+// it appears in their My Orders and flows through the usual statuses;
+// the prescription request is marked handled and remembers the order.
+// (Prescription requests carry no delivery address, so the order's
+// address says so — the admin collects it from the customer when he
+// calls to confirm.)
+adminRouter.post('/prescriptions/:id/create-order', (req, res) => {
+  const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Prescription request not found' });
+  const lines = req.body && req.body.lines;
+  if (!Array.isArray(lines) || lines.length === 0) {
+    return res.status(400).json({ error: 'Select at least one confirmed product line to create an order' });
+  }
+  const getProduct = db.prepare('SELECT * FROM products WHERE id = ?');
+  const snapshot = [];
+  let subtotal = 0;
+  for (const line of lines) {
+    const product = getProduct.get(line && line.product_id);
+    if (!product) {
+      return res.status(400).json({ error: `Unknown product id: ${line && line.product_id}` });
+    }
+    const quantity = Math.max(1, parseInt(line.quantity, 10) || 1);
+    subtotal += product.price_egp * quantity;
+    snapshot.push({
+      id: product.id,
+      trade_name: product.trade_name,
+      unit: 'box',
+      label: product.trade_name,
+      price_egp: product.price_egp,
+      quantity,
+    });
+  }
+  const shipping = SHIPPING_FEE;
+  const result = db
+    .prepare(
+      `INSERT INTO orders (user_id, customer_name, email, phone, address, items, subtotal, shipping, total, payment_method, payer_number, proof_image)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    )
+    .run(
+      prescriptionOwnerId(row),
+      row.customer_name,
+      '',
+      row.phone,
+      'من روشتة — العنوان يُطلب من العميل عند التأكيد',
+      JSON.stringify(snapshot),
+      subtotal,
+      shipping,
+      subtotal + shipping,
+      'cod',
+      '',
+      ''
+    );
+  db.prepare("UPDATE prescription_requests SET status = 'handled', order_id = ? WHERE id = ?")
+    .run(result.lastInsertRowid, row.id);
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(result.lastInsertRowid);
+  res.status(201).json({ order: presentOrder(order) });
 });
 
 adminRouter.patch('/prescriptions/:id', (req, res) => {
@@ -748,6 +894,78 @@ adminRouter.delete('/products/:id', (req, res) => {
 });
 
 app.use('/api/admin', adminRouter);
+
+// ---------------------------------------------------------------------------
+// AI prescription reader (bot) — an EXTERNAL reader (Muse) polls these
+// endpoints, reads the uploaded prescription photos itself and posts
+// the reading back. This server never calls any AI API. The endpoints
+// exist only when AI_BOT_TOKEN is set in the environment; without it
+// they answer 404, exactly as if they were not there.
+// ---------------------------------------------------------------------------
+
+function requireBot(req, res, next) {
+  const expected = (process.env.AI_BOT_TOKEN || '').trim();
+  if (!expected) return res.status(404).json({ error: 'Not found' });
+  const provided = String(req.get('X-Bot-Token') || '');
+  const a = Buffer.from(provided);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ error: 'Invalid bot token' });
+  }
+  next();
+}
+
+const botRouter = express.Router();
+botRouter.use(requireBot);
+
+// Prescription requests still waiting for an AI reading, oldest first.
+botRouter.get('/prescriptions/pending', (req, res) => {
+  const rows = db
+    .prepare("SELECT * FROM prescription_requests WHERE ai_status = 'pending' ORDER BY id ASC")
+    .all();
+  res.json(rows.map(presentPrescription));
+});
+
+// Stream one of a pending request's photos for the reader.
+botRouter.get('/prescriptions/:id/image/:index', (req, res) => {
+  const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Prescription request not found' });
+  streamPrescriptionImage(row, req.params.index, res);
+});
+
+// Post the reading back. Body is either a reading:
+//   { items: [{ raw, name, strength, form, quantity, notes,
+//               match: { product_id, confidence } }], summary }
+// or a failure report: { failed: true, reason }.
+// Validation is deliberately loose — items must be an array; everything
+// else is stored as given for the admin to review.
+botRouter.post('/prescriptions/:id/reading', (req, res) => {
+  const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Prescription request not found' });
+  const body = req.body || {};
+  if (body.failed === true) {
+    const failure = { failed: true, reason: body.reason ? String(body.reason) : '' };
+    db.prepare(
+      "UPDATE prescription_requests SET ai_status = 'failed', ai_reading = ?, ai_read_at = datetime('now') WHERE id = ?"
+    ).run(JSON.stringify(failure), row.id);
+    return res.json({ request: presentPrescription(db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(row.id)) });
+  }
+  if (!Array.isArray(body.items)) {
+    return res.status(400).json({ error: 'Reading must include an items array (or { failed: true, reason })' });
+  }
+  const reading = { items: body.items, summary: body.summary ?? null };
+  db.prepare(
+    "UPDATE prescription_requests SET ai_status = 'done', ai_reading = ?, ai_read_at = datetime('now') WHERE id = ?"
+  ).run(JSON.stringify(reading), row.id);
+  res.json({ request: presentPrescription(db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(row.id)) });
+});
+
+// Catalog search so the reader can pick match product ids.
+botRouter.get('/products/search', (req, res) => {
+  res.json(searchProducts(req.query.q, 10));
+});
+
+app.use('/api/bot', botRouter);
 
 // ---------------------------------------------------------------------------
 // Static files: admin page + the website itself (repo root)

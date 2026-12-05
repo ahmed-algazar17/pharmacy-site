@@ -83,11 +83,16 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 CREATE TABLE IF NOT EXISTS prescription_requests (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,  -- set when a logged-in customer submits
   customer_name TEXT NOT NULL,
   phone         TEXT NOT NULL,
   notes         TEXT DEFAULT '',
   images        TEXT NOT NULL DEFAULT '[]',   -- JSON array of stored filenames (backend/uploads/prescriptions/)
   status        TEXT NOT NULL DEFAULT 'new',  -- 'new' | 'handled'
+  ai_status     TEXT NOT NULL DEFAULT 'pending', -- AI reading: 'pending' | 'done' | 'failed'
+  ai_reading    TEXT,                            -- JSON reading posted by the external AI reader (see server.js)
+  ai_read_at    TEXT,                            -- when the reading was posted
+  order_id      INTEGER REFERENCES orders(id) ON DELETE SET NULL, -- order created from this request (admin create-order)
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
@@ -129,6 +134,40 @@ CREATE TABLE IF NOT EXISTS prescription_requests (
   if (!columns.some(c => c.name === 'proof_image')) {
     db.exec("ALTER TABLE orders ADD COLUMN proof_image TEXT DEFAULT ''");
     console.log('[db] Added orders.proof_image column');
+  }
+})();
+
+// Prescriptions: the external AI reader's result lives on the request
+// itself — ai_status ('pending' | 'done' | 'failed'), the reading JSON
+// in ai_reading, and ai_read_at. Added idempotently, like the columns
+// above, so databases created before AI reading existed pick the new
+// columns up on startup with NO data reset; existing requests simply
+// start out as 'pending'.
+(function migratePrescriptions() {
+  const columns = db.prepare('PRAGMA table_info(prescription_requests)').all();
+  if (!columns.some(c => c.name === 'ai_status')) {
+    db.exec("ALTER TABLE prescription_requests ADD COLUMN ai_status TEXT NOT NULL DEFAULT 'pending'");
+    console.log('[db] Added prescription_requests.ai_status column');
+  }
+  if (!columns.some(c => c.name === 'ai_reading')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN ai_reading TEXT');
+    console.log('[db] Added prescription_requests.ai_reading column');
+  }
+  if (!columns.some(c => c.name === 'ai_read_at')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN ai_read_at TEXT');
+    console.log('[db] Added prescription_requests.ai_read_at column');
+  }
+  // Account linking: user_id records the logged-in customer who sent
+  // the request (null for guests), and order_id records the order the
+  // admin created from it — so the request and its order show up in
+  // the customer's account exactly like a storefront order.
+  if (!columns.some(c => c.name === 'user_id')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL');
+    console.log('[db] Added prescription_requests.user_id column');
+  }
+  if (!columns.some(c => c.name === 'order_id')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL');
+    console.log('[db] Added prescription_requests.order_id column');
   }
 })();
 

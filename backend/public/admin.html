@@ -41,6 +41,25 @@
   .rx-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #c0392b; color: #fff; font-weight: 700; font-size: 13px; }
   .rx-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fdf3e3; color: #a05a00; font-weight: 600; font-size: 13px; white-space: nowrap; }
   .rx-status.handled { background: #e3f4e8; color: #1e8449; }
+  .rx-ai { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; white-space: nowrap; margin-top: 4px; }
+  .rx-ai.pending { background: #fdf3e3; color: #a05a00; }
+  .rx-ai.done { background: #e3f4e8; color: #1e8449; }
+  .rx-ai.failed { background: #fbe9e7; color: #c0392b; }
+  .conf { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .conf.high { background: #e3f4e8; color: #1e8449; }
+  .conf.medium { background: #fdf3e3; color: #a05a00; }
+  .conf.low { background: #fbe9e7; color: #c0392b; }
+  .conf.manual { background: #e8f1f8; color: #005f87; }
+  .rx-reading-row td { background: #fbfcfe; }
+  .rx-reading-table { font-size: 13px; margin-top: 8px; }
+  .rx-reading-table th { background: #eef4f9; }
+  .rx-qty { width: 60px; display: inline-block; padding: 5px; text-align: center; }
+  .rx-summary { font-weight: 600; color: #005f87; }
+  .match-search { position: relative; margin-top: 6px; }
+  .match-search input { padding: 6px; font-size: 13px; }
+  .match-results { position: absolute; z-index: 5; background: #fff; border: 1px solid #ccc; border-radius: 8px; max-height: 180px; overflow-y: auto; min-width: 240px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .match-results div { padding: 6px 8px; cursor: pointer; font-size: 13px; }
+  .match-results div:hover { background: #eef4f9; }
   #loginCard { max-width: 420px; margin: 60px auto; }
 </style>
 </head>
@@ -373,12 +392,203 @@ async function loadReviews() {
 document.getElementById('refreshReviews').addEventListener('click', loadReviews);
 
 // --- Prescriptions (الروشتات) ---
+// Live products list (id → name/price/stock), refreshed whenever the
+// prescriptions are loaded, so an AI reading's matched products always
+// show the CURRENT price and stock. Also reused by the match search.
+let productsCache = [];
+
+function productById(id) {
+  return productsCache.find(p => p.id === Number(id)) || null;
+}
+
+const AI_STATUS_LABELS = { pending: '🤖 في انتظار القراءة', done: '🤖 تمت القراءة', failed: '🤖 تعذرت القراءة' };
+const CONF_LABELS = { high: 'ثقة عالية', medium: 'ثقة متوسطة', low: 'ثقة منخفضة', manual: 'اختيار يدوي' };
+
+// Build the extra row shown under a prescription request when the
+// external AI reader has posted a reading for it: the extracted items
+// with their catalog matches, checkboxes for the lines Ahmed confirms,
+// and the "create order" button. Returns null when there is no reading.
+function buildReadingRow(r) {
+  const reading = r.ai_reading;
+  if (!reading) return null;
+  const tr = document.createElement('tr');
+  tr.className = 'rx-reading-row';
+  const td = document.createElement('td');
+  td.colSpan = 8;
+  tr.appendChild(td);
+
+  if (reading.failed) {
+    td.textContent = '🤖 تعذرت قراءة هذه الروشتة' + (reading.reason ? ' — السبب: ' + reading.reason : '');
+    return tr;
+  }
+  const items = Array.isArray(reading.items) ? reading.items : [];
+  if (!items.length) {
+    td.textContent = '🤖 وصلت قراءة لكنها لا تحتوي على أصناف.';
+    return tr;
+  }
+
+  if (reading.summary) {
+    const s = document.createElement('div');
+    s.className = 'rx-summary';
+    s.textContent = 'ملخص القراءة: ' + reading.summary;
+    td.appendChild(s);
+  }
+
+  const table = document.createElement('table');
+  table.className = 'rx-reading-table';
+  table.innerHTML = '<thead><tr><th>✔</th><th>كما هو مكتوب</th><th>الدواء</th><th>الكمية</th><th>تعليمات</th><th>المطابقة من الكتالوج</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  table.appendChild(tbody);
+  const lineStates = [];
+
+  items.forEach((item) => {
+    const state = {
+      productId: item && item.match && item.match.product_id ? Number(item.match.product_id) : null,
+      confidence: item && item.match && item.match.confidence ? String(item.match.confidence) : null,
+    };
+    const row = document.createElement('tr');
+
+    const checkTd = document.createElement('td');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkTd.appendChild(checkbox);
+    row.appendChild(checkTd);
+
+    const rawTd = document.createElement('td');
+    rawTd.textContent = (item && item.raw) || '';
+    row.appendChild(rawTd);
+
+    const nameTd = document.createElement('td');
+    nameTd.textContent = [item && item.name, item && item.strength, item && item.form].filter(Boolean).join(' — ');
+    row.appendChild(nameTd);
+
+    const qtyTd = document.createElement('td');
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.min = '1';
+    qtyInput.step = '1';
+    qtyInput.className = 'rx-qty';
+    qtyInput.value = (item && Number(item.quantity) > 0) ? Math.floor(Number(item.quantity)) : 1;
+    qtyTd.appendChild(qtyInput);
+    row.appendChild(qtyTd);
+
+    const notesTd = document.createElement('td');
+    notesTd.textContent = (item && item.notes) || '';
+    row.appendChild(notesTd);
+
+    const matchTd = document.createElement('td');
+    row.appendChild(matchTd);
+
+    const renderMatch = () => {
+      matchTd.innerHTML = '';
+      const product = state.productId ? productById(state.productId) : null;
+      if (product) {
+        const info = document.createElement('div');
+        info.textContent = product.trade_name + ' — ' + product.price_egp + ' EGP — الرصيد: ' + product.stock;
+        matchTd.appendChild(info);
+        if (state.confidence) {
+          const conf = document.createElement('span');
+          conf.className = 'conf ' + state.confidence;
+          conf.textContent = CONF_LABELS[state.confidence] || state.confidence;
+          matchTd.appendChild(conf);
+        }
+        checkbox.disabled = false;
+      } else {
+        const none = document.createElement('div');
+        none.textContent = state.productId ? ('منتج غير موجود #' + state.productId) : 'لا توجد مطابقة';
+        matchTd.appendChild(none);
+        checkbox.disabled = true;
+        checkbox.checked = false;
+      }
+      // Search box: change this line's match from the loaded products
+      // list (client-side — no extra endpoint needed).
+      const wrap = document.createElement('div');
+      wrap.className = 'match-search';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'غيّر المطابقة: ابحث بالاسم…';
+      const results = document.createElement('div');
+      results.className = 'match-results hidden';
+      input.addEventListener('input', () => {
+        const raw = input.value.trim();
+        const q = raw.toLowerCase();
+        results.innerHTML = '';
+        if (q.length < 2) { results.classList.add('hidden'); return; }
+        const found = productsCache.filter(p =>
+          (p.trade_name || '').toLowerCase().includes(q) ||
+          (p.trade_name_ar || '').includes(raw)
+        ).slice(0, 8);
+        if (!found.length) { results.classList.add('hidden'); return; }
+        for (const p of found) {
+          const opt = document.createElement('div');
+          opt.textContent = p.trade_name + ' — ' + p.price_egp + ' EGP — الرصيد: ' + p.stock;
+          opt.addEventListener('click', () => {
+            state.productId = p.id;
+            state.confidence = 'manual';
+            checkbox.checked = true;
+            renderMatch();
+          });
+          results.appendChild(opt);
+        }
+        results.classList.remove('hidden');
+      });
+      wrap.appendChild(input);
+      wrap.appendChild(results);
+      matchTd.appendChild(wrap);
+    };
+    renderMatch();
+    // Pre-check only the lines the reader matched with high confidence.
+    checkbox.checked = !checkbox.disabled && state.confidence === 'high';
+
+    state.getQuantity = () => Math.max(1, parseInt(qtyInput.value, 10) || 1);
+    state.isChecked = () => checkbox.checked && !checkbox.disabled && !!state.productId;
+    lineStates.push(state);
+    tbody.appendChild(row);
+  });
+
+  td.appendChild(table);
+
+  const createBtn = document.createElement('button');
+  createBtn.textContent = 'إنشاء طلب من المؤكد';
+  createBtn.style.marginTop = '10px';
+  const resultSpan = document.createElement('span');
+  resultSpan.style.marginInlineStart = '10px';
+  createBtn.addEventListener('click', async () => {
+    const lines = lineStates.filter(s => s.isChecked())
+      .map(s => ({ product_id: s.productId, quantity: s.getQuantity() }));
+    if (!lines.length) {
+      alert('اختر صنفًا واحدًا مؤكدًا على الأقل (له مطابقة من الكتالوج) لإنشاء الطلب');
+      return;
+    }
+    createBtn.disabled = true;
+    try {
+      const data = await api('/api/admin/prescriptions/' + r.id + '/create-order', {
+        method: 'POST',
+        body: JSON.stringify({ lines }),
+      });
+      createBtn.textContent = 'تم إنشاء الطلب رقم #' + data.order.id + ' ✓';
+      resultSpan.className = 'ok';
+      resultSpan.textContent = 'الإجمالي ' + data.order.total + ' EGP — الطلب ظهر في قائمة الطلبات، والروشتة بقت "تم التعامل"';
+      loadOrders();
+    } catch (ex) {
+      resultSpan.className = 'error';
+      resultSpan.textContent = ex.message;
+      createBtn.disabled = false;
+    }
+  });
+  td.appendChild(createBtn);
+  td.appendChild(resultSpan);
+  return tr;
+}
+
 async function loadPrescriptions() {
   const body = document.getElementById('prescriptionsBody');
   const empty = document.getElementById('prescriptionsEmpty');
   const badge = document.getElementById('rxNewBadge');
   body.innerHTML = '';
   try {
+    // Fresh products first, so matched lines show live price/stock.
+    try { productsCache = await api('/api/admin/products'); } catch { /* keep the previous cache */ }
     const requests = await api('/api/admin/prescriptions');
     const newCount = requests.filter(r => r.status === 'new').length;
     badge.textContent = newCount ? ('جديد: ' + newCount) : '';
@@ -409,6 +619,12 @@ async function loadPrescriptions() {
       statusSpan.className = 'rx-status' + (r.status === 'handled' ? ' handled' : '');
       statusSpan.textContent = r.status === 'handled' ? 'تم التعامل' : 'جديدة';
       statusTd.appendChild(statusSpan);
+      const aiStatus = r.ai_status || 'pending';
+      const aiSpan = document.createElement('span');
+      aiSpan.className = 'rx-ai ' + aiStatus;
+      aiSpan.textContent = AI_STATUS_LABELS[aiStatus] || AI_STATUS_LABELS.pending;
+      statusTd.appendChild(document.createElement('br'));
+      statusTd.appendChild(aiSpan);
       tr.appendChild(statusTd);
       const actionsTd = document.createElement('td');
       const toggleBtn = document.createElement('button');
@@ -433,6 +649,8 @@ async function loadPrescriptions() {
       actionsTd.appendChild(delBtn);
       tr.appendChild(actionsTd);
       body.appendChild(tr);
+      const readingRow = buildReadingRow(r);
+      if (readingRow) body.appendChild(readingRow);
     }
   } catch (ex) {
     empty.textContent = ex.message;
@@ -445,6 +663,7 @@ async function loadProducts() {
   const body = document.getElementById('productsBody');
   body.innerHTML = '';
   const products = await api('/api/admin/products');
+  productsCache = products;
   for (const p of products) {
     const tr = document.createElement('tr');
     const stripsText = p.strips_per_box
