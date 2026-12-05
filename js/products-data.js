@@ -685,7 +685,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 20,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/115.jpg",
     "stock": 0
   },
@@ -696,7 +696,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 20,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/115-17855.jpg",
     "stock": 0
   },
@@ -762,7 +762,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 80,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/120-14605.jpg",
     "stock": 1
   },
@@ -938,7 +938,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 24,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/120ml.jpg",
     "stock": 0
   },
@@ -1004,7 +1004,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 35,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/125-13863.jpg",
     "stock": 1
   },
@@ -1015,7 +1015,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 35,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/125-13866.jpg",
     "stock": 1
   },
@@ -1048,7 +1048,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 70,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/125-14848.jpg",
     "stock": 2
   },
@@ -1059,7 +1059,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 35,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/125-15236.jpg",
     "stock": 1
   },
@@ -1576,7 +1576,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 150,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/165.jpg",
     "stock": 3
   },
@@ -1587,7 +1587,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 200,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/165-13865.jpg",
     "stock": 4
   },
@@ -1598,7 +1598,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 45,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/165-15237.jpg",
     "stock": 0
   },
@@ -1653,7 +1653,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 50,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/165-9928.jpg",
     "stock": 0
   },
@@ -2588,7 +2588,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 42,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/235.jpg",
     "stock": 0
   },
@@ -4238,7 +4238,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 460,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/70-ml.jpg",
     "stock": 23
   },
@@ -11942,7 +11942,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "Dettol",
     "price_egp": 0,
     "dosage_form": "Soap Bar",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/dettol-soap.jpg",
     "stock": 0
   },
@@ -28805,7 +28805,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 25,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-13862.jpg",
     "stock": 0
   },
@@ -28816,7 +28816,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 35,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-13864.jpg",
     "stock": 1
   },
@@ -28827,7 +28827,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 16,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-13867.jpg",
     "stock": 0
   },
@@ -29036,7 +29036,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 75,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-14399.jpg",
     "stock": 0
   },
@@ -29300,7 +29300,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 20,
     "dosage_form": "Miscellaneous Item",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-14735.jpg",
     "stock": 0
   },
@@ -29498,7 +29498,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 25,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-15238.jpg",
     "stock": 1
   },
@@ -32193,7 +32193,7 @@ window.PRODUCTS_FALLBACK = [
     "company": "",
     "price_egp": 35,
     "dosage_form": "Soap",
-    "category": "drugs",
+    "category": "cosmetics",
     "image": "images/drugs/titan-item-18191.jpg",
     "stock": 0
   },

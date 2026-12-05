@@ -277,12 +277,18 @@ function catalogCategory(entry) {
   // local anesthetics, antiparasitics, burn/wound actives...).
   const STRONG_ACTIVE = /(BETAMETHASONE|HYDROCORTISONE|CLOBETASOL|MOMETASONE|TRIAMCINOLONE|FLUOCINOLONE|BECLOMETHASONE|DEXAMETHASONE|DIFLUCORTOLONE|CLOTRIMAZOLE|MICONAZOLE|KETOCONAZOLE|TERBINAFINE|ISOCONAZOLE|SERTACONAZOLE|TERCONAZOLE|NYSTATIN|FUSIDIC|FUCIDIC|MUPIROCIN|GENTAMICIN|NEOMYCIN|GRAMICIDIN|DICLOFENAC|KETOPROFEN|TRETINOIN|ADAPALENE|BENZOYL PEROXIDE|CALCIPOTRIOL|HYDROQUINONE|LIDOCAINE|LIGNOCAINE|PRILOCAINE|CINCHOCAINE|DIBUCAINE|IVERMECTIN|PERMETHRIN|TETRAMETHRIN|SILVER SULFADIAZINE|ACYCLOVIR|PENTOSAN|AESCIN|CARBAMIDE|BETA-SITOSTEROL)/;
 
+  // --- Ahmed's ruling (2026-12-05, supersedes 2026-12-04): Dettol
+  // products (soap, antiseptic liquid, wipes, sprays) and medical
+  // alcohol (كحول طبي / سبيرتو) are COSMETICS, not drugs.
+  if (/DETTOL/.test(name) || name.includes('ديتول')) return 'cosmetics';
+  if (name.includes('كحول') || name.includes('سبيرتو')) return 'cosmetics';
+
   // --- Name-driven therapeutic overrides (any form): antiseptic brands
   // and Arabic-named Titan rows whose form is just "Miscellaneous Item"
-  // (مطهر antiseptic, مرهم ointment, كحول medical alcohol, قطرة drops,
+  // (مطهر antiseptic, مرهم ointment, قطرة drops,
   // لبوس/تحاميل suppositories, استنشاق inhalation sticks).
-  if (/BETADIN|DETTOL/.test(name)) return 'drugs';
-  if (/بيتادين|ديتول|مطهر|مرهم|كحول|قطرة|قطره|لبوس|تحاميل/.test(name)) return 'drugs';
+  if (/BETADIN/.test(name)) return 'drugs';
+  if (/بيتادين|مطهر|مرهم|قطرة|قطره|لبوس|تحاميل/.test(name)) return 'drugs';
   if (name.includes('استنشاق') && form.includes('miscellaneous')) return 'drugs'; // Luna inhaler sticks (not spacer devices)
   if (name.includes('نقط')) return 'drugs';
 
