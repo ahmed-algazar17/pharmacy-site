@@ -61,16 +61,28 @@
   .match-results div { padding: 6px 8px; cursor: pointer; font-size: 13px; }
   .match-results div:hover { background: #eef4f9; }
   #loginCard { max-width: 420px; margin: 60px auto; }
+  /* Live new-order / new-prescription alerts (staff on duty keep this
+     page open — see the polling code at the bottom of the script). */
+  #alertBar { position: sticky; top: 0; z-index: 60; margin-bottom: 16px; }
+  .alert-row { background: #fff3cd; border: 1px solid #e0a800; color: #664d03; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .alert-row span { flex: 1; }
+  .alert-row button { white-space: nowrap; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Pharmacy Admin</h1>
-  <button id="logoutBtn" class="secondary hidden">Log out</button>
+  <div>
+    <button id="soundToggle" class="secondary hidden">🔔 الصوت: يعمل</button>
+    <button id="logoutBtn" class="secondary hidden">Log out</button>
+  </div>
 </header>
 
 <main>
+  <!-- Live alerts: new order / new prescription (filled by the poller) -->
+  <div id="alertBar" class="hidden"></div>
+
   <!-- Login -->
   <div class="card" id="loginCard">
     <h2>Admin Login</h2>
@@ -86,7 +98,7 @@
 
   <div id="adminArea" class="hidden">
     <!-- Orders -->
-    <div class="card">
+    <div class="card" id="ordersCard">
       <h2>Orders</h2>
       <button id="refreshOrders">Refresh</button>
       <div style="overflow-x:auto; margin-top:12px;">
@@ -131,7 +143,7 @@
     </div>
 
     <!-- Prescriptions -->
-    <div class="card">
+    <div class="card" id="prescriptionsCard">
       <h2>الروشتات <span id="rxNewBadge" class="rx-badge hidden"></span></h2>
       <button id="refreshPrescriptions">Refresh</button>
       <div style="overflow-x:auto; margin-top:12px;">
@@ -218,19 +230,23 @@ function showAdmin() {
   document.getElementById('loginCard').classList.add('hidden');
   document.getElementById('adminArea').classList.remove('hidden');
   document.getElementById('logoutBtn').classList.remove('hidden');
+  document.getElementById('soundToggle').classList.remove('hidden');
   loadOrders();
   loadProducts();
   loadMessages();
   loadReviews();
   loadPrescriptions();
+  startAlertPolling();
 }
 
 function logout() {
+  stopAlertPolling();
   token = '';
   localStorage.removeItem('admin_token');
   document.getElementById('loginCard').classList.remove('hidden');
   document.getElementById('adminArea').classList.add('hidden');
   document.getElementById('logoutBtn').classList.add('hidden');
+  document.getElementById('soundToggle').classList.add('hidden');
 }
 document.getElementById('logoutBtn').addEventListener('click', logout);
 
@@ -256,6 +272,127 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   } catch (ex) {
     err.textContent = ex.message;
   }
+});
+
+// --- Live alerts for staff on duty -------------------------------------
+// While this page is open and logged in, poll the admin orders and
+// prescriptions endpoints every 30 seconds. Anything with an id higher
+// than the baseline taken at page load is NEW: beep, show a sticky
+// banner, and refresh the lists — so whoever is on duty notices a new
+// order or prescription without staring at the screen.
+let alertTimer = null;
+let alertPollInFlight = false;
+let alertSoundOn = true; // mute toggle state — memory only, per design
+let lastSeenOrderId = null; // null until the baseline poll completes
+let lastSeenRxId = null;
+let audioCtx = null;
+
+function beep() {
+  if (!alertSoundOn) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = audioCtx || new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    let t = audioCtx.currentTime + 0.05;
+    for (let i = 0; i < 3; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+      t += 0.5;
+    }
+  } catch { /* no audio available — the banner still shows */ }
+}
+
+function showAlertBanner(text, targetId) {
+  const bar = document.getElementById('alertBar');
+  bar.classList.remove('hidden');
+  const row = document.createElement('div');
+  row.className = 'alert-row';
+  const span = document.createElement('span');
+  span.textContent = text;
+  const jump = document.createElement('button');
+  jump.type = 'button';
+  jump.textContent = 'عرض';
+  jump.addEventListener('click', () => {
+    const target = document.getElementById(targetId);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'secondary';
+  close.textContent = '✕';
+  close.addEventListener('click', () => {
+    row.remove();
+    if (!bar.children.length) bar.classList.add('hidden');
+  });
+  row.append(span, jump, close);
+  bar.appendChild(row);
+}
+
+async function pollActivity() {
+  if (alertPollInFlight) return;
+  alertPollInFlight = true;
+  try {
+    const orders = await api('/api/admin/orders');
+    const requests = await api('/api/admin/prescriptions');
+    const maxOrderId = orders.reduce((m, o) => Math.max(m, o.id), 0);
+    const maxRxId = requests.reduce((m, r) => Math.max(m, r.id), 0);
+    if (lastSeenOrderId === null) {
+      // First poll after login: everything already there is history —
+      // take it as the baseline and never alert for it.
+      lastSeenOrderId = maxOrderId;
+      lastSeenRxId = maxRxId;
+      return;
+    }
+    const newOrders = orders.filter(o => o.id > lastSeenOrderId).sort((a, b) => a.id - b.id);
+    const newRx = requests.filter(r => r.id > lastSeenRxId).sort((a, b) => a.id - b.id);
+    lastSeenOrderId = Math.max(lastSeenOrderId, maxOrderId);
+    lastSeenRxId = Math.max(lastSeenRxId, maxRxId);
+    if (!newOrders.length && !newRx.length) return;
+    if (newOrders.length) loadOrders();
+    if (newRx.length) loadPrescriptions();
+    for (const o of newOrders) {
+      showAlertBanner(`🛎️ طلب جديد رقم #${o.id} — ${o.customer_name} — الإجمالي ${o.total} EGP`, 'ordersCard');
+    }
+    for (const r of newRx) {
+      showAlertBanner(`🧾 روشتة جديدة من ${r.customer_name}`, 'prescriptionsCard');
+    }
+    beep();
+  } catch {
+    // api() already logged out on 401/403 (login form is showing) —
+    // stop polling a dead session. Any other failure just skips this
+    // cycle quietly; the next poll retries.
+    if (document.getElementById('adminArea').classList.contains('hidden')) stopAlertPolling();
+  } finally {
+    alertPollInFlight = false;
+  }
+}
+
+function startAlertPolling() {
+  stopAlertPolling();
+  lastSeenOrderId = null;
+  lastSeenRxId = null;
+  pollActivity(); // immediate run: sets the baseline from the initial load
+  alertTimer = setInterval(pollActivity, 30000);
+}
+
+function stopAlertPolling() {
+  if (alertTimer) { clearInterval(alertTimer); alertTimer = null; }
+}
+
+document.getElementById('soundToggle').addEventListener('click', () => {
+  alertSoundOn = !alertSoundOn;
+  document.getElementById('soundToggle').textContent = alertSoundOn ? '🔔 الصوت: يعمل' : '🔕 الصوت: صامت';
+  if (alertSoundOn) beep(); // one confirming beep when un-muting
 });
 
 // --- Orders ---

@@ -965,6 +965,56 @@ botRouter.get('/products/search', (req, res) => {
   res.json(searchProducts(req.query.q, 10));
 });
 
+// Activity feed for the external watcher: every order and prescription
+// request created strictly after `since` (ISO-8601), oldest first, so
+// the watcher can notify the admin the moment something new arrives.
+// A missing or unparseable `since` falls back to the last 15 minutes —
+// the feed never dumps the whole history. The watcher should persist
+// `server_time` from each response and pass it back as the next
+// `since`. (created_at columns are SQLite datetime('now') strings —
+// UTC 'YYYY-MM-DD HH:MM:SS' — so the comparison happens in that
+// format; the values are returned as stored.)
+botRouter.get('/activity', (req, res) => {
+  const parsed = Date.parse(String(req.query.since || ''));
+  const sinceMs = Number.isNaN(parsed) ? Date.now() - 15 * 60 * 1000 : parsed;
+  const since = new Date(sinceMs).toISOString().slice(0, 19).replace('T', ' ');
+
+  const orders = db
+    .prepare('SELECT * FROM orders WHERE created_at > ? ORDER BY created_at ASC, id ASC')
+    .all(since)
+    .map((order) => {
+      let items = [];
+      try { items = JSON.parse(order.items); } catch { items = []; }
+      return {
+        id: order.id,
+        customer_name: order.customer_name,
+        phone: order.phone,
+        total_egp: order.total,
+        payment_method: order.payment_method,
+        items_count: items.reduce((sum, it) => sum + (parseInt(it.quantity, 10) || 1), 0),
+        status: order.status,
+        created_at: order.created_at,
+      };
+    });
+
+  const prescriptions = db
+    .prepare('SELECT * FROM prescription_requests WHERE created_at > ? ORDER BY created_at ASC, id ASC')
+    .all(since)
+    .map((row) => {
+      let images = [];
+      try { images = JSON.parse(row.images || '[]'); } catch { images = []; }
+      return {
+        id: row.id,
+        customer_name: row.customer_name,
+        phone: row.phone,
+        images_count: images.length,
+        created_at: row.created_at,
+      };
+    });
+
+  res.json({ orders, prescriptions, server_time: new Date().toISOString() });
+});
+
 app.use('/api/bot', botRouter);
 
 // ---------------------------------------------------------------------------

@@ -106,6 +106,7 @@ An external reader (Muse) reads uploaded prescription photos and posts the readi
 | GET | `/api/bot/prescriptions/:id/image/:index` | Stream one uploaded prescription photo |
 | POST | `/api/bot/prescriptions/:id/reading` | Post a reading `{ items: [{ raw, name, strength, form, quantity, notes, match: { product_id, confidence } }], summary }`, or a failure `{ failed: true, reason }` |
 | GET | `/api/bot/products/search?q=...` | Up to 10 catalog matches (id, names, form, price, stock) for picking `match.product_id` |
+| GET | `/api/bot/activity?since=<ISO-8601>` | New-activity feed for the watcher: orders and prescription requests created strictly after `since`, oldest first, plus `server_time` (pass it back as the next `since`). Missing/unparseable `since` falls back to the last 15 minutes — never the whole history |
 
 ## Deployment notes
 
