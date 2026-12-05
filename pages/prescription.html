@@ -165,7 +165,7 @@
 
                 <div class="links">
                     <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>LOCAL DRUGS </a>
-                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>COSMOTICS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>COSMETICS </a>
                     <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>HAIR CARE </a>
                     <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>SKIN CARE </a>
                     <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>IMPORTED DRUGS </a>
@@ -208,7 +208,7 @@
 
         <div class="bottom_footer">
             <div class="container">
-                <p>&copy; <span>DR / ESRAA EL-ALFY PHARAMACY.</span>AlL Rights Reserved.</p>
+                <p>&copy; <span>DR / ESRAA EL-ALFY PHARMACY.</span>AlL Rights Reserved.</p>
 
                 <div class="payment_img">
                     <img src="../images/payment methods.png" alt="">
@@ -292,8 +292,12 @@
             form.append('notes', document.getElementById('rxNotes').value.trim());
             rxFiles.forEach(file => form.append('images', file));
             try {
+                // When the customer is logged in, send their token so the
+                // request is linked to their account (it — and any order
+                // made from it — then shows in "روشتاتي" / My Orders).
                 const response = await fetch(window.API_BASE + '/api/prescriptions', {
                     method: 'POST',
+                    headers: (window.authHeaders ? window.authHeaders() : {}),
                     body: form
                 });
                 const data = await response.json().catch(() => ({}));

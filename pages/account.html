@@ -281,8 +281,8 @@
     <div class="header">
         <div> <img class="logo" src="../images/file_00000000d7d861f48d124e8eb4435ce9.png" /></div>
         <div class="header-middle-section">
-            <h1 style="color: white; font-size:50px; margin-bottom: 30px;">DR / ESRAA EL-ALFY PHARAMACY</h1>
-            <span style="font-size: 25px;">WELCOME TO OUR PHARAMACY</span>
+            <h1 style="color: white; font-size:50px; margin-bottom: 30px;">DR / ESRAA EL-ALFY PHARMACY</h1>
+            <span style="font-size: 25px;">WELCOME TO OUR PHARMACY</span>
             <h3>YOUR BEST MEDICAL CONSULT</h3>
 
         </div>
@@ -327,6 +327,9 @@
                         <a href="#orders" class="nav-item" data-target="orders">
                             <i class="fa-solid fa-box-open"></i> My Orders
                         </a>
+                        <a href="#prescriptions" class="nav-item" data-target="prescriptions">
+                            <i class="fa-solid fa-file-medical"></i> روشتاتي
+                        </a>
                         <a href="#addresses" class="nav-item" data-target="addresses">
                             <i class="fa-solid fa-location-dot"></i> Shipping Addresses
                         </a>
@@ -363,6 +366,14 @@
                         <p class="section-description">Review your purchase history and track active orders.</p>
                         <div id="orderHistoryTable">
                             <p>No orders found yet. Start shopping!</p>
+                        </div>
+                    </div>
+                    
+                    <div id="prescriptions" class="account-section">
+                        <h2>روشتاتي</h2>
+                        <p class="section-description">الروشتات اللي رفعتها وحالة كل واحدة — لما تتحول لطلب تقدر تتابع حالته من هنا ومن My Orders.</p>
+                        <div id="prescriptionHistory">
+                            <p>لا توجد روشتات بعد.</p>
                         </div>
                     </div>
                     
@@ -483,6 +494,39 @@
                         <p><strong>Total: ${order.total} EGP</strong></p>
                     </div>
                 `).join("");
+            })
+            .catch(() => { /* API unreachable: keep the default text */ });
+    })();
+
+    // ===================================================
+    // 1.د تحميل روشتات المستخدم من الـ API
+    // ===================================================
+    (function loadPrescriptions() {
+        const container = document.getElementById('prescriptionHistory');
+        if (!container || !window.getAuthToken || !getAuthToken()) return;
+
+        fetch(window.API_BASE + '/api/prescriptions/mine', { headers: authHeaders() })
+            .then(response => {
+                if (!response.ok) throw new Error('prescriptions failed');
+                return response.json();
+            })
+            .then(requests => {
+                if (!requests.length) return; // keep the default "no prescriptions" text
+                container.innerHTML = requests.map(r => {
+                    let statusText;
+                    if (r.order_id) {
+                        statusText = 'تم إنشاء طلب رقم #' + r.order_id + ' — حالته: ' + (r.order_status || '');
+                    } else if (r.status === 'new') {
+                        statusText = 'قيد المراجعة';
+                    } else {
+                        statusText = 'تم التعامل معها';
+                    }
+                    return `
+                    <div class="order-card" style="border:1px solid #eee; border-radius:8px; padding:15px; margin-bottom:15px;">
+                        <p><strong>روشتة #${r.id}</strong> — ${r.created_at}</p>
+                        <p><strong>${statusText}</strong></p>
+                    </div>`;
+                }).join("");
             })
             .catch(() => { /* API unreachable: keep the default text */ });
     })();

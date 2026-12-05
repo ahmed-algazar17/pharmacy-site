@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS products (
   image       TEXT DEFAULT '',
   stock       REAL NOT NULL DEFAULT 0,
   strips_per_box INTEGER,
+  discount_percent INTEGER NOT NULL DEFAULT 0,
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -83,11 +84,16 @@ CREATE TABLE IF NOT EXISTS reviews (
 
 CREATE TABLE IF NOT EXISTS prescription_requests (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id       INTEGER REFERENCES users(id) ON DELETE SET NULL,  -- set when a logged-in customer submits
   customer_name TEXT NOT NULL,
   phone         TEXT NOT NULL,
   notes         TEXT DEFAULT '',
   images        TEXT NOT NULL DEFAULT '[]',   -- JSON array of stored filenames (backend/uploads/prescriptions/)
   status        TEXT NOT NULL DEFAULT 'new',  -- 'new' | 'handled'
+  ai_status     TEXT NOT NULL DEFAULT 'pending', -- AI reading: 'pending' | 'done' | 'failed'
+  ai_reading    TEXT,                            -- JSON reading posted by the external AI reader (see server.js)
+  ai_read_at    TEXT,                            -- when the reading was posted
+  order_id      INTEGER REFERENCES orders(id) ON DELETE SET NULL, -- order created from this request (admin create-order)
   created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 `);
@@ -115,6 +121,10 @@ CREATE TABLE IF NOT EXISTS prescription_requests (
     db.exec('ALTER TABLE products ADD COLUMN strips_per_box INTEGER');
     console.log('[db] Added products.strips_per_box column');
   }
+  if (!columns.some(c => c.name === 'discount_percent')) {
+    db.exec('ALTER TABLE products ADD COLUMN discount_percent INTEGER NOT NULL DEFAULT 0');
+    console.log('[db] Added products.discount_percent column');
+  }
 })();
 
 // Orders: Vodafone Cash orders carry the payer's wallet number and an
@@ -129,6 +139,40 @@ CREATE TABLE IF NOT EXISTS prescription_requests (
   if (!columns.some(c => c.name === 'proof_image')) {
     db.exec("ALTER TABLE orders ADD COLUMN proof_image TEXT DEFAULT ''");
     console.log('[db] Added orders.proof_image column');
+  }
+})();
+
+// Prescriptions: the external AI reader's result lives on the request
+// itself — ai_status ('pending' | 'done' | 'failed'), the reading JSON
+// in ai_reading, and ai_read_at. Added idempotently, like the columns
+// above, so databases created before AI reading existed pick the new
+// columns up on startup with NO data reset; existing requests simply
+// start out as 'pending'.
+(function migratePrescriptions() {
+  const columns = db.prepare('PRAGMA table_info(prescription_requests)').all();
+  if (!columns.some(c => c.name === 'ai_status')) {
+    db.exec("ALTER TABLE prescription_requests ADD COLUMN ai_status TEXT NOT NULL DEFAULT 'pending'");
+    console.log('[db] Added prescription_requests.ai_status column');
+  }
+  if (!columns.some(c => c.name === 'ai_reading')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN ai_reading TEXT');
+    console.log('[db] Added prescription_requests.ai_reading column');
+  }
+  if (!columns.some(c => c.name === 'ai_read_at')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN ai_read_at TEXT');
+    console.log('[db] Added prescription_requests.ai_read_at column');
+  }
+  // Account linking: user_id records the logged-in customer who sent
+  // the request (null for guests), and order_id records the order the
+  // admin created from it — so the request and its order show up in
+  // the customer's account exactly like a storefront order.
+  if (!columns.some(c => c.name === 'user_id')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN user_id INTEGER REFERENCES users(id) ON DELETE SET NULL');
+    console.log('[db] Added prescription_requests.user_id column');
+  }
+  if (!columns.some(c => c.name === 'order_id')) {
+    db.exec('ALTER TABLE prescription_requests ADD COLUMN order_id INTEGER REFERENCES orders(id) ON DELETE SET NULL');
+    console.log('[db] Added prescription_requests.order_id column');
   }
 })();
 
@@ -148,8 +192,8 @@ function seedProducts() {
     return;
   }
   const insert = db.prepare(`
-    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box, discount_percent)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   // One transaction for the whole seed: thousands of individual
   // auto-committed inserts make first startup take minutes on slow disks.
@@ -166,7 +210,8 @@ function seedProducts() {
         p.category || '',
         p.image || '',
         Math.max(0, Math.round((Number(p.stock) || 0) * 100) / 100),
-        Number.isInteger(p.strips_per_box) && p.strips_per_box > 0 ? p.strips_per_box : null
+        Number.isInteger(p.strips_per_box) && p.strips_per_box > 0 ? p.strips_per_box : null,
+        Number.isInteger(p.discount_percent) && p.discount_percent >= 0 && p.discount_percent <= 90 ? p.discount_percent : 0
       );
     }
     db.exec('COMMIT');
@@ -439,8 +484,8 @@ function importCatalogProducts() {
   );
   const usedIds = new Set(db.prepare('SELECT id FROM products').all().map(r => r.id));
   const insert = db.prepare(`
-    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box, discount_percent)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const sorted = [...catalog].sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
@@ -463,7 +508,8 @@ function importCatalogProducts() {
         catalogCategory(entry),
         `images/drugs/${entry.slug}.jpg`,
         Math.max(0, Math.round(Number(entry.stock) || 0)),
-        Number.isInteger(entry.strips_per_box) && entry.strips_per_box > 0 ? entry.strips_per_box : null
+        Number.isInteger(entry.strips_per_box) && entry.strips_per_box > 0 ? entry.strips_per_box : null,
+        Number.isInteger(entry.discount_percent) && entry.discount_percent >= 0 && entry.discount_percent <= 90 ? entry.discount_percent : 0
       );
       usedIds.add(id);
       existing.add(name.toLowerCase());
@@ -477,8 +523,61 @@ function importCatalogProducts() {
   if (added) console.log(`[db] Imported ${added} products from data/catalog/pharmacy-catalog.json`);
 }
 
+// v12: keep prices and discounts in step with the catalog file on every
+// startup. importCatalogProducts() only INSERTS new products, so without
+// this sync a corrected catalog price (or a new discount_percent) would
+// never reach a database that already exists — the exact problem the v7
+// price audit hit, which forced a full data reset. The catalog file is
+// the source of truth for price_egp and discount_percent: on startup,
+// every product whose trade name matches a catalog entry gets its price
+// refreshed when the catalog carries a numeric price, and its discount
+// refreshed when the catalog entry explicitly sets discount_percent.
+// Stock, names and everything else are NOT touched, and products the
+// admin created by hand (not in the catalog) are never affected.
+function syncCatalogPricing() {
+  const catalogFile = path.join(__dirname, '..', '..', 'data', 'catalog', 'pharmacy-catalog.json');
+  if (!fs.existsSync(catalogFile)) return;
+  let catalog;
+  try {
+    catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
+  } catch (err) {
+    return;
+  }
+  if (!Array.isArray(catalog)) return;
+  const byName = new Map();
+  for (const entry of catalog) {
+    const key = String(entry.name_en || '').trim().toLowerCase();
+    if (key) byName.set(key, entry);
+  }
+  const rows = db.prepare('SELECT id, trade_name, price_egp, discount_percent FROM products').all();
+  const update = db.prepare('UPDATE products SET price_egp = ?, discount_percent = ? WHERE id = ?');
+  let changed = 0;
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const row of rows) {
+      const entry = byName.get(String(row.trade_name || '').trim().toLowerCase());
+      if (!entry) continue;
+      const price = typeof entry.price_egp === 'number' && entry.price_egp > 0
+        ? entry.price_egp
+        : row.price_egp;
+      const discount = Number.isInteger(entry.discount_percent) && entry.discount_percent >= 0 && entry.discount_percent <= 90
+        ? entry.discount_percent
+        : (row.discount_percent || 0);
+      if (price !== row.price_egp || discount !== (row.discount_percent || 0)) {
+        changed += update.run(price, discount, row.id).changes;
+      }
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+  if (changed) console.log(`[db] Synced price/discount from catalog for ${changed} products`);
+}
+
 seedProducts();
 backfillTradeNameAr();
 importCatalogProducts();
+syncCatalogPricing();
 
 module.exports = db;

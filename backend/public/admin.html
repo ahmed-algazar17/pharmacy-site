@@ -41,17 +41,48 @@
   .rx-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #c0392b; color: #fff; font-weight: 700; font-size: 13px; }
   .rx-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fdf3e3; color: #a05a00; font-weight: 600; font-size: 13px; white-space: nowrap; }
   .rx-status.handled { background: #e3f4e8; color: #1e8449; }
+  .rx-ai { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 600; font-size: 12px; white-space: nowrap; margin-top: 4px; }
+  .rx-ai.pending { background: #fdf3e3; color: #a05a00; }
+  .rx-ai.done { background: #e3f4e8; color: #1e8449; }
+  .rx-ai.failed { background: #fbe9e7; color: #c0392b; }
+  .conf { display: inline-block; padding: 1px 8px; border-radius: 999px; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .conf.high { background: #e3f4e8; color: #1e8449; }
+  .conf.medium { background: #fdf3e3; color: #a05a00; }
+  .conf.low { background: #fbe9e7; color: #c0392b; }
+  .conf.manual { background: #e8f1f8; color: #005f87; }
+  .rx-reading-row td { background: #fbfcfe; }
+  .rx-reading-table { font-size: 13px; margin-top: 8px; }
+  .rx-reading-table th { background: #eef4f9; }
+  .rx-qty { width: 60px; display: inline-block; padding: 5px; text-align: center; }
+  .rx-summary { font-weight: 600; color: #005f87; }
+  .match-search { position: relative; margin-top: 6px; }
+  .match-search input { padding: 6px; font-size: 13px; }
+  .match-results { position: absolute; z-index: 5; background: #fff; border: 1px solid #ccc; border-radius: 8px; max-height: 180px; overflow-y: auto; min-width: 240px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .match-results div { padding: 6px 8px; cursor: pointer; font-size: 13px; }
+  .match-results div:hover { background: #eef4f9; }
   #loginCard { max-width: 420px; margin: 60px auto; }
+  /* Live new-order / new-prescription alerts (staff on duty keep this
+     page open — see the polling code at the bottom of the script). */
+  #alertBar { position: sticky; top: 0; z-index: 60; margin-bottom: 16px; }
+  .alert-row { background: #fff3cd; border: 1px solid #e0a800; color: #664d03; border-radius: 10px; padding: 12px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.15); }
+  .alert-row span { flex: 1; }
+  .alert-row button { white-space: nowrap; }
 </style>
 </head>
 <body>
 
 <header>
   <h1>Pharmacy Admin</h1>
-  <button id="logoutBtn" class="secondary hidden">Log out</button>
+  <div>
+    <button id="soundToggle" class="secondary hidden">🔔 الصوت: يعمل</button>
+    <button id="logoutBtn" class="secondary hidden">Log out</button>
+  </div>
 </header>
 
 <main>
+  <!-- Live alerts: new order / new prescription (filled by the poller) -->
+  <div id="alertBar" class="hidden"></div>
+
   <!-- Login -->
   <div class="card" id="loginCard">
     <h2>Admin Login</h2>
@@ -67,7 +98,7 @@
 
   <div id="adminArea" class="hidden">
     <!-- Orders -->
-    <div class="card">
+    <div class="card" id="ordersCard">
       <h2>Orders</h2>
       <button id="refreshOrders">Refresh</button>
       <div style="overflow-x:auto; margin-top:12px;">
@@ -112,7 +143,7 @@
     </div>
 
     <!-- Prescriptions -->
-    <div class="card">
+    <div class="card" id="prescriptionsCard">
       <h2>الروشتات <span id="rxNewBadge" class="rx-badge hidden"></span></h2>
       <button id="refreshPrescriptions">Refresh</button>
       <div style="overflow-x:auto; margin-top:12px;">
@@ -140,6 +171,7 @@
           <div><label>Image path</label><input id="p_image" placeholder="images/drugs/example.jpg"></div>
           <div><label>Stock / الرصيد (بالعلبة)</label><input id="p_stock" type="number" step="0.01" min="0" value="0"></div>
           <div><label>عدد الشرايط في العلبة (اختياري)</label><input id="p_strips_per_box" type="number" step="1" min="0" placeholder="فارغ = البيع بالعلبة فقط"></div>
+          <div><label>نسبة الخصم % (0 = بدون خصم)</label><input id="p_discount_percent" type="number" step="1" min="0" max="90" value="0"></div>
         </div>
         <p class="error" id="productError"></p>
         <p class="ok" id="productOk"></p>
@@ -199,19 +231,23 @@ function showAdmin() {
   document.getElementById('loginCard').classList.add('hidden');
   document.getElementById('adminArea').classList.remove('hidden');
   document.getElementById('logoutBtn').classList.remove('hidden');
+  document.getElementById('soundToggle').classList.remove('hidden');
   loadOrders();
   loadProducts();
   loadMessages();
   loadReviews();
   loadPrescriptions();
+  startAlertPolling();
 }
 
 function logout() {
+  stopAlertPolling();
   token = '';
   localStorage.removeItem('admin_token');
   document.getElementById('loginCard').classList.remove('hidden');
   document.getElementById('adminArea').classList.add('hidden');
   document.getElementById('logoutBtn').classList.add('hidden');
+  document.getElementById('soundToggle').classList.add('hidden');
 }
 document.getElementById('logoutBtn').addEventListener('click', logout);
 
@@ -237,6 +273,127 @@ document.getElementById('loginForm').addEventListener('submit', async (e) => {
   } catch (ex) {
     err.textContent = ex.message;
   }
+});
+
+// --- Live alerts for staff on duty -------------------------------------
+// While this page is open and logged in, poll the admin orders and
+// prescriptions endpoints every 30 seconds. Anything with an id higher
+// than the baseline taken at page load is NEW: beep, show a sticky
+// banner, and refresh the lists — so whoever is on duty notices a new
+// order or prescription without staring at the screen.
+let alertTimer = null;
+let alertPollInFlight = false;
+let alertSoundOn = true; // mute toggle state — memory only, per design
+let lastSeenOrderId = null; // null until the baseline poll completes
+let lastSeenRxId = null;
+let audioCtx = null;
+
+function beep() {
+  if (!alertSoundOn) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = audioCtx || new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    let t = audioCtx.currentTime + 0.05;
+    for (let i = 0; i < 3; i++) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.25, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+      t += 0.5;
+    }
+  } catch { /* no audio available — the banner still shows */ }
+}
+
+function showAlertBanner(text, targetId) {
+  const bar = document.getElementById('alertBar');
+  bar.classList.remove('hidden');
+  const row = document.createElement('div');
+  row.className = 'alert-row';
+  const span = document.createElement('span');
+  span.textContent = text;
+  const jump = document.createElement('button');
+  jump.type = 'button';
+  jump.textContent = 'عرض';
+  jump.addEventListener('click', () => {
+    const target = document.getElementById(targetId);
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'secondary';
+  close.textContent = '✕';
+  close.addEventListener('click', () => {
+    row.remove();
+    if (!bar.children.length) bar.classList.add('hidden');
+  });
+  row.append(span, jump, close);
+  bar.appendChild(row);
+}
+
+async function pollActivity() {
+  if (alertPollInFlight) return;
+  alertPollInFlight = true;
+  try {
+    const orders = await api('/api/admin/orders');
+    const requests = await api('/api/admin/prescriptions');
+    const maxOrderId = orders.reduce((m, o) => Math.max(m, o.id), 0);
+    const maxRxId = requests.reduce((m, r) => Math.max(m, r.id), 0);
+    if (lastSeenOrderId === null) {
+      // First poll after login: everything already there is history —
+      // take it as the baseline and never alert for it.
+      lastSeenOrderId = maxOrderId;
+      lastSeenRxId = maxRxId;
+      return;
+    }
+    const newOrders = orders.filter(o => o.id > lastSeenOrderId).sort((a, b) => a.id - b.id);
+    const newRx = requests.filter(r => r.id > lastSeenRxId).sort((a, b) => a.id - b.id);
+    lastSeenOrderId = Math.max(lastSeenOrderId, maxOrderId);
+    lastSeenRxId = Math.max(lastSeenRxId, maxRxId);
+    if (!newOrders.length && !newRx.length) return;
+    if (newOrders.length) loadOrders();
+    if (newRx.length) loadPrescriptions();
+    for (const o of newOrders) {
+      showAlertBanner(`🛎️ طلب جديد رقم #${o.id} — ${o.customer_name} — الإجمالي ${o.total} EGP`, 'ordersCard');
+    }
+    for (const r of newRx) {
+      showAlertBanner(`🧾 روشتة جديدة من ${r.customer_name}`, 'prescriptionsCard');
+    }
+    beep();
+  } catch {
+    // api() already logged out on 401/403 (login form is showing) —
+    // stop polling a dead session. Any other failure just skips this
+    // cycle quietly; the next poll retries.
+    if (document.getElementById('adminArea').classList.contains('hidden')) stopAlertPolling();
+  } finally {
+    alertPollInFlight = false;
+  }
+}
+
+function startAlertPolling() {
+  stopAlertPolling();
+  lastSeenOrderId = null;
+  lastSeenRxId = null;
+  pollActivity(); // immediate run: sets the baseline from the initial load
+  alertTimer = setInterval(pollActivity, 30000);
+}
+
+function stopAlertPolling() {
+  if (alertTimer) { clearInterval(alertTimer); alertTimer = null; }
+}
+
+document.getElementById('soundToggle').addEventListener('click', () => {
+  alertSoundOn = !alertSoundOn;
+  document.getElementById('soundToggle').textContent = alertSoundOn ? '🔔 الصوت: يعمل' : '🔕 الصوت: صامت';
+  if (alertSoundOn) beep(); // one confirming beep when un-muting
 });
 
 // --- Orders ---
@@ -373,12 +530,203 @@ async function loadReviews() {
 document.getElementById('refreshReviews').addEventListener('click', loadReviews);
 
 // --- Prescriptions (الروشتات) ---
+// Live products list (id → name/price/stock), refreshed whenever the
+// prescriptions are loaded, so an AI reading's matched products always
+// show the CURRENT price and stock. Also reused by the match search.
+let productsCache = [];
+
+function productById(id) {
+  return productsCache.find(p => p.id === Number(id)) || null;
+}
+
+const AI_STATUS_LABELS = { pending: '🤖 في انتظار القراءة', done: '🤖 تمت القراءة', failed: '🤖 تعذرت القراءة' };
+const CONF_LABELS = { high: 'ثقة عالية', medium: 'ثقة متوسطة', low: 'ثقة منخفضة', manual: 'اختيار يدوي' };
+
+// Build the extra row shown under a prescription request when the
+// external AI reader has posted a reading for it: the extracted items
+// with their catalog matches, checkboxes for the lines Ahmed confirms,
+// and the "create order" button. Returns null when there is no reading.
+function buildReadingRow(r) {
+  const reading = r.ai_reading;
+  if (!reading) return null;
+  const tr = document.createElement('tr');
+  tr.className = 'rx-reading-row';
+  const td = document.createElement('td');
+  td.colSpan = 8;
+  tr.appendChild(td);
+
+  if (reading.failed) {
+    td.textContent = '🤖 تعذرت قراءة هذه الروشتة' + (reading.reason ? ' — السبب: ' + reading.reason : '');
+    return tr;
+  }
+  const items = Array.isArray(reading.items) ? reading.items : [];
+  if (!items.length) {
+    td.textContent = '🤖 وصلت قراءة لكنها لا تحتوي على أصناف.';
+    return tr;
+  }
+
+  if (reading.summary) {
+    const s = document.createElement('div');
+    s.className = 'rx-summary';
+    s.textContent = 'ملخص القراءة: ' + reading.summary;
+    td.appendChild(s);
+  }
+
+  const table = document.createElement('table');
+  table.className = 'rx-reading-table';
+  table.innerHTML = '<thead><tr><th>✔</th><th>كما هو مكتوب</th><th>الدواء</th><th>الكمية</th><th>تعليمات</th><th>المطابقة من الكتالوج</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  table.appendChild(tbody);
+  const lineStates = [];
+
+  items.forEach((item) => {
+    const state = {
+      productId: item && item.match && item.match.product_id ? Number(item.match.product_id) : null,
+      confidence: item && item.match && item.match.confidence ? String(item.match.confidence) : null,
+    };
+    const row = document.createElement('tr');
+
+    const checkTd = document.createElement('td');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkTd.appendChild(checkbox);
+    row.appendChild(checkTd);
+
+    const rawTd = document.createElement('td');
+    rawTd.textContent = (item && item.raw) || '';
+    row.appendChild(rawTd);
+
+    const nameTd = document.createElement('td');
+    nameTd.textContent = [item && item.name, item && item.strength, item && item.form].filter(Boolean).join(' — ');
+    row.appendChild(nameTd);
+
+    const qtyTd = document.createElement('td');
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.min = '1';
+    qtyInput.step = '1';
+    qtyInput.className = 'rx-qty';
+    qtyInput.value = (item && Number(item.quantity) > 0) ? Math.floor(Number(item.quantity)) : 1;
+    qtyTd.appendChild(qtyInput);
+    row.appendChild(qtyTd);
+
+    const notesTd = document.createElement('td');
+    notesTd.textContent = (item && item.notes) || '';
+    row.appendChild(notesTd);
+
+    const matchTd = document.createElement('td');
+    row.appendChild(matchTd);
+
+    const renderMatch = () => {
+      matchTd.innerHTML = '';
+      const product = state.productId ? productById(state.productId) : null;
+      if (product) {
+        const info = document.createElement('div');
+        info.textContent = product.trade_name + ' — ' + product.price_egp + ' EGP — الرصيد: ' + product.stock;
+        matchTd.appendChild(info);
+        if (state.confidence) {
+          const conf = document.createElement('span');
+          conf.className = 'conf ' + state.confidence;
+          conf.textContent = CONF_LABELS[state.confidence] || state.confidence;
+          matchTd.appendChild(conf);
+        }
+        checkbox.disabled = false;
+      } else {
+        const none = document.createElement('div');
+        none.textContent = state.productId ? ('منتج غير موجود #' + state.productId) : 'لا توجد مطابقة';
+        matchTd.appendChild(none);
+        checkbox.disabled = true;
+        checkbox.checked = false;
+      }
+      // Search box: change this line's match from the loaded products
+      // list (client-side — no extra endpoint needed).
+      const wrap = document.createElement('div');
+      wrap.className = 'match-search';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.placeholder = 'غيّر المطابقة: ابحث بالاسم…';
+      const results = document.createElement('div');
+      results.className = 'match-results hidden';
+      input.addEventListener('input', () => {
+        const raw = input.value.trim();
+        const q = raw.toLowerCase();
+        results.innerHTML = '';
+        if (q.length < 2) { results.classList.add('hidden'); return; }
+        const found = productsCache.filter(p =>
+          (p.trade_name || '').toLowerCase().includes(q) ||
+          (p.trade_name_ar || '').includes(raw)
+        ).slice(0, 8);
+        if (!found.length) { results.classList.add('hidden'); return; }
+        for (const p of found) {
+          const opt = document.createElement('div');
+          opt.textContent = p.trade_name + ' — ' + p.price_egp + ' EGP — الرصيد: ' + p.stock;
+          opt.addEventListener('click', () => {
+            state.productId = p.id;
+            state.confidence = 'manual';
+            checkbox.checked = true;
+            renderMatch();
+          });
+          results.appendChild(opt);
+        }
+        results.classList.remove('hidden');
+      });
+      wrap.appendChild(input);
+      wrap.appendChild(results);
+      matchTd.appendChild(wrap);
+    };
+    renderMatch();
+    // Pre-check only the lines the reader matched with high confidence.
+    checkbox.checked = !checkbox.disabled && state.confidence === 'high';
+
+    state.getQuantity = () => Math.max(1, parseInt(qtyInput.value, 10) || 1);
+    state.isChecked = () => checkbox.checked && !checkbox.disabled && !!state.productId;
+    lineStates.push(state);
+    tbody.appendChild(row);
+  });
+
+  td.appendChild(table);
+
+  const createBtn = document.createElement('button');
+  createBtn.textContent = 'إنشاء طلب من المؤكد';
+  createBtn.style.marginTop = '10px';
+  const resultSpan = document.createElement('span');
+  resultSpan.style.marginInlineStart = '10px';
+  createBtn.addEventListener('click', async () => {
+    const lines = lineStates.filter(s => s.isChecked())
+      .map(s => ({ product_id: s.productId, quantity: s.getQuantity() }));
+    if (!lines.length) {
+      alert('اختر صنفًا واحدًا مؤكدًا على الأقل (له مطابقة من الكتالوج) لإنشاء الطلب');
+      return;
+    }
+    createBtn.disabled = true;
+    try {
+      const data = await api('/api/admin/prescriptions/' + r.id + '/create-order', {
+        method: 'POST',
+        body: JSON.stringify({ lines }),
+      });
+      createBtn.textContent = 'تم إنشاء الطلب رقم #' + data.order.id + ' ✓';
+      resultSpan.className = 'ok';
+      resultSpan.textContent = 'الإجمالي ' + data.order.total + ' EGP — الطلب ظهر في قائمة الطلبات، والروشتة بقت "تم التعامل"';
+      loadOrders();
+    } catch (ex) {
+      resultSpan.className = 'error';
+      resultSpan.textContent = ex.message;
+      createBtn.disabled = false;
+    }
+  });
+  td.appendChild(createBtn);
+  td.appendChild(resultSpan);
+  return tr;
+}
+
 async function loadPrescriptions() {
   const body = document.getElementById('prescriptionsBody');
   const empty = document.getElementById('prescriptionsEmpty');
   const badge = document.getElementById('rxNewBadge');
   body.innerHTML = '';
   try {
+    // Fresh products first, so matched lines show live price/stock.
+    try { productsCache = await api('/api/admin/products'); } catch { /* keep the previous cache */ }
     const requests = await api('/api/admin/prescriptions');
     const newCount = requests.filter(r => r.status === 'new').length;
     badge.textContent = newCount ? ('جديد: ' + newCount) : '';
@@ -409,6 +757,12 @@ async function loadPrescriptions() {
       statusSpan.className = 'rx-status' + (r.status === 'handled' ? ' handled' : '');
       statusSpan.textContent = r.status === 'handled' ? 'تم التعامل' : 'جديدة';
       statusTd.appendChild(statusSpan);
+      const aiStatus = r.ai_status || 'pending';
+      const aiSpan = document.createElement('span');
+      aiSpan.className = 'rx-ai ' + aiStatus;
+      aiSpan.textContent = AI_STATUS_LABELS[aiStatus] || AI_STATUS_LABELS.pending;
+      statusTd.appendChild(document.createElement('br'));
+      statusTd.appendChild(aiSpan);
       tr.appendChild(statusTd);
       const actionsTd = document.createElement('td');
       const toggleBtn = document.createElement('button');
@@ -433,6 +787,8 @@ async function loadPrescriptions() {
       actionsTd.appendChild(delBtn);
       tr.appendChild(actionsTd);
       body.appendChild(tr);
+      const readingRow = buildReadingRow(r);
+      if (readingRow) body.appendChild(readingRow);
     }
   } catch (ex) {
     empty.textContent = ex.message;
@@ -445,12 +801,16 @@ async function loadProducts() {
   const body = document.getElementById('productsBody');
   body.innerHTML = '';
   const products = await api('/api/admin/products');
+  productsCache = products;
   for (const p of products) {
     const tr = document.createElement('tr');
     const stripsText = p.strips_per_box
       ? `${p.strips_per_box} شرايط<br><small>الشريط: ${p.strip_price} EGP</small>`
       : '—';
-    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td><td>${stripsText}</td>`;
+    const priceText = p.discount_percent > 0
+      ? `${p.price_egp}<br><small>خصم ${p.discount_percent}% ← ${p.effective_price} EGP</small>`
+      : `${p.price_egp}`;
+    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${priceText}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td><td>${stripsText}</td>`;
 
     // Inline stock (الرصيد) editor: type a value and press ✓ (or Enter),
     // or use − / + which save immediately — no need to open the edit form.
@@ -548,6 +908,7 @@ function fillProductForm(p) {
   document.getElementById('p_image').value = p.image || '';
   document.getElementById('p_stock').value = p.stock ?? 0;
   document.getElementById('p_strips_per_box').value = p.strips_per_box ?? '';
+  document.getElementById('p_discount_percent').value = p.discount_percent ?? 0;
   document.getElementById('productSubmit').textContent = 'Save Changes';
   window.scrollTo({ top: document.getElementById('productForm').offsetTop - 80, behavior: 'smooth' });
 }
@@ -577,6 +938,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
     image: document.getElementById('p_image').value,
     stock: Number(document.getElementById('p_stock').value),
     strips_per_box: stripsRaw === '' ? null : Number(stripsRaw),
+    discount_percent: Number(document.getElementById('p_discount_percent').value) || 0,
   };
   try {
     if (id) {

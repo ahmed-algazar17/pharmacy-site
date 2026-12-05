@@ -79,7 +79,7 @@
                     <p class="detail-meta"><strong>Dosage form:</strong> ${product.dosage_form || '-'}</p>
                     <p class="detail-meta"><strong>Category:</strong> ${product.category || '-'}</p>
                     <div class="price">
-                        <p><span>${product.price_egp} EGP</span></p>
+                        ${priceHTML(product)}
                     </div>
                     ${hasStrips(product) ? `<p class="detail-meta"><strong>بالشريط:</strong> العلبة فيها ${product.strips_per_box} شرايط — الشريط بـ ${stripPrice(product)} EGP</p>` : ''}
                     <p class="detail-stock">${stockBadgeHTML(product)}</p>

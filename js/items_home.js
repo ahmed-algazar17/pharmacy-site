@@ -36,7 +36,7 @@ loadProducts()
                         <p class="name_product"><a href="${pageURL('product.html')}?id=${product.id}">${product.trade_name}</a></p>
 
                         <div class="price">
-                            <p><span>${product.price_egp}</span></p>
+                            ${priceHTML(product)}
                             <p class="old_price">${product.dosage_form}</p>
                         </div>
 
@@ -68,6 +68,15 @@ loadProducts()
         if (swiper_cosmotics) {
             const cosmetics = data.filter(product => product.category == "cosmetics")
             swiper_cosmotics.innerHTML = showcase(cosmetics).map(cardHTML).join("")
+        }
+
+        // The product swipers were initialized (js/swiper.js) while their
+        // wrappers were still empty; now that the slides exist, refresh
+        // them so Swiper re-processes the injected slides. Without this,
+        // Swiper's a11y module labelled the unprocessed slides
+        // "NaN / 60" (seen on the live site near the product cards).
+        if (window.refreshProductSwipers) {
+            requestAnimationFrame(() => window.refreshProductSwipers())
         }
 
   })

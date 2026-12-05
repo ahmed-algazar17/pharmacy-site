@@ -83,14 +83,52 @@
         return Number.isInteger(perBox) && perBox > 0;
     };
 
+    // ---------------------------------------------------------------
+    // Discounts (الخصومات): discount_percent (0–90) on a product lowers
+    // the price the customer actually pays. price_egp is always the
+    // ORIGINAL list price; effective_price is what cards show as the
+    // price and what the cart/checkout charge (the server re-derives
+    // it from the DB at order time, so this is display-only here).
+    // ---------------------------------------------------------------
+    window.discountPercent = function (product) {
+        const d = Number(product && product.discount_percent);
+        return Number.isInteger(d) && d > 0 && d <= 90 ? d : 0;
+    };
+
+    window.effectivePrice = function (product) {
+        if (!product) return 0;
+        if (product.effective_price != null && Number.isFinite(Number(product.effective_price))) {
+            return Number(product.effective_price);
+        }
+        const price = Number(product.price_egp) || 0;
+        const d = window.discountPercent(product);
+        if (!d) return price;
+        return Math.round(price * (1 - d / 100) * 100) / 100;
+    };
+
+    // The price block rendered on cards and the product page: the
+    // effective price, plus — when a discount applies — the original
+    // price struck through and a small "-20%" tag.
+    window.priceHTML = function (product) {
+        const eff = window.effectivePrice(product);
+        const d = window.discountPercent(product);
+        const list = Number(product && product.price_egp) || 0;
+        let html = '<p><span>' + eff + ' EGP</span></p>';
+        if (d > 0 && list > eff) {
+            html += '<p class="was_price"><s>' + list + ' EGP</s> <span class="discount-tag">-' + d + '%</span></p>';
+        }
+        return html;
+    };
+
     // Price of one strip: the API's strip_price when present, else the
-    // box price / strips per box rounded UP to the nearest 0.5 EGP.
+    // EFFECTIVE box price / strips per box rounded UP to the nearest
+    // 0.5 EGP.
     window.stripPrice = function (product) {
         if (!window.hasStrips(product)) return null;
         if (product.strip_price != null && Number(product.strip_price) > 0) {
             return Number(product.strip_price);
         }
-        return Math.ceil(((Number(product.price_egp) || 0) / Number(product.strips_per_box)) * 2) / 2;
+        return Math.ceil((window.effectivePrice(product) / Number(product.strips_per_box)) * 2) / 2;
     };
 
     window.boxesAvailable = function (product) {
@@ -105,7 +143,7 @@
     window.unitPrice = function (product, unit) {
         return unit === 'strip' && window.hasStrips(product)
             ? window.stripPrice(product)
-            : (Number(product && product.price_egp) || 0);
+            : window.effectivePrice(product);
     };
 
     window.availableForUnit = function (product, unit) {
@@ -123,7 +161,7 @@
                 <div class="unit-options">
                     <label class="unit-option">
                         <input type="radio" name="${name}" value="box" checked>
-                        <span>علبة</span><small>${product.price_egp} EGP</small>
+                        <span>علبة</span><small>${window.effectivePrice(product)} EGP</small>
                     </label>
                     <label class="unit-option">
                         <input type="radio" name="${name}" value="strip">
@@ -159,10 +197,10 @@
     // average (no count) to render the stars of a single review.
     window.starsHTML = function (ratingAvg, ratingCount) {
         const avg = Number(ratingAvg);
-        if (!avg || avg <= 0) return '';
+        if (!Number.isFinite(avg) || !avg || avg <= 0) return '';
         const hasCount = ratingCount !== undefined && ratingCount !== null;
-        const count = hasCount ? Number(ratingCount) || 0 : 0;
-        if (hasCount && count <= 0) return '';
+        const count = hasCount ? Number(ratingCount) : 0;
+        if (hasCount && (!Number.isFinite(count) || count <= 0)) return '';
         let stars = '';
         for (let i = 1; i <= 5; i++) {
             if (avg >= i - 0.25) stars += '<i class="fa-solid fa-star"></i>';

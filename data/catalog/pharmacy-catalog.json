@@ -8529,7 +8529,8 @@
   "shelf": "cosmetics-batch1",
   "category": "cosmetics",
   "notes": "photographed by Ahmed 2026-12-04 (cosmetics batch 1); price to be set by Ahmed where null; stock to be set by Ahmed. Red box Capixy Sérum seen in window display photo-19. price & stock from Titan export 2026-12-04.",
-  "stock": 0
+  "stock": 0,
+  "discount_percent": 20
  },
  {
   "slug": "capixy-hair-cream",
@@ -8549,7 +8550,8 @@
   "shelf": "cosmetics-batch1",
   "category": "cosmetics",
   "notes": "photographed by Ahmed 2026-12-04 (cosmetics batch 1); price to be set by Ahmed where null; stock to be set by Ahmed. Capixy Crème with argan oil & saw palmetto, photo-19. Multiple Titan variants matched this entry; kept price/stock of 'CAPIXY HAIR CREAM 100 ML' (highest balance). All matched rows: CAPIXY HAIR CONDITIONER (code 18233, price 350.0, balance 0.0); CAPIXY HAIR SERUM (code 18234, price 475.0, balance 0.0); CAPIXY HAIR CREAM 100 ML (code 17601, price 320.0, balance 1.0); CAPIXY HAIR SHAMPOO 250 ML (code 17600, price 320.0, balance 1.0). price & stock from Titan export 2026-12-04.",
-  "stock": 1
+  "stock": 1,
+  "discount_percent": 20
  },
  {
   "slug": "capixy-conditioner",
@@ -8558,7 +8560,7 @@
   "company": "Capixy",
   "scientific_name": null,
   "dosage_form": "Hair Conditioner",
-  "price_egp": null,
+  "price_egp": 350,
   "db_match": null,
   "db_match_confidence": null,
   "image_source": "professional",
@@ -8569,7 +8571,8 @@
   "shelf": "cosmetics-batch1",
   "category": "cosmetics",
   "notes": "photographed by Ahmed 2026-12-04 (cosmetics batch 1); price to be set by Ahmed where null; stock to be set by Ahmed. Capixy Hydratant Conditionneur, photo-19. not in Titan export 2026-12-04 — treated as not stocked until Ahmed confirms.",
-  "stock": 0
+  "stock": 0,
+  "discount_percent": 20
  },
  {
   "slug": "capixy-shampoo",
@@ -8578,7 +8581,7 @@
   "company": "Capixy",
   "scientific_name": null,
   "dosage_form": "Hair Shampoo",
-  "price_egp": null,
+  "price_egp": 320,
   "db_match": null,
   "db_match_confidence": null,
   "image_source": "professional",
@@ -8589,7 +8592,8 @@
   "shelf": "cosmetics-batch1",
   "category": "cosmetics",
   "notes": "photographed by Ahmed 2026-12-04 (cosmetics batch 1); price to be set by Ahmed where null; stock to be set by Ahmed. Capixy Shampooing, sulfate-free, aloe vera & biotine, photo-19. not in Titan export 2026-12-04 — treated as not stocked until Ahmed confirms.",
-  "stock": 0
+  "stock": 0,
+  "discount_percent": 20
  },
  {
   "slug": "vacation-wrinkless-retinol-eye-cream",

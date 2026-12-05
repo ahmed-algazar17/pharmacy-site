@@ -276,6 +276,11 @@ function catalogToProducts() {
       ...(Number.isInteger(entry.strips_per_box) && entry.strips_per_box > 0
         ? { strips_per_box: entry.strips_per_box }
         : {}),
+      // نسبة الخصم — only present when the catalog entry sets it, so the
+      // static fallbacks carry the same discount the API serves.
+      ...(Number.isInteger(entry.discount_percent) && entry.discount_percent > 0 && entry.discount_percent <= 90
+        ? { discount_percent: entry.discount_percent }
+        : {}),
       _imageFile: imageFile,
     };
   });

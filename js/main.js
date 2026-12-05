@@ -229,7 +229,7 @@ function updatefavorite() {
             <img src="${assetURL(item.image)}" alt="">
             <div class="content">
                 <h4>${item.trade_name}</h4>
-                <p class="price_favorite">EG${item.price_egp}</p>
+                <p class="price_favorite">EG${window.effectivePrice ? effectivePrice(item) : item.price_egp}</p>
             </div>
             <button class="delete_item" data-index="${index}">
                 <i class="fa-solid fa-trash-can"></i>
@@ -296,7 +296,7 @@ updatefavorite();
               const chosen = select ? select.value : "All category"
 
               if (chosen === "DRUGS") return goToCategory("drugs", query)
-              if (chosen === "COSMOTICS") return goToCategory("cosmetics", query)
+              if (chosen === "COSMETICS") return goToCategory("cosmetics", query)
               if (!query) return goToCategory("drugs", "")
 
               const q = query.toLowerCase()

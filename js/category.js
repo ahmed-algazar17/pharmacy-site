@@ -20,7 +20,7 @@ window.productCardHTML = function (product, cart, favorite) {
             <p class="name_product"><a href="product.html?id=${product.id}">${product.trade_name}</a></p>
 
             <div class="price">
-                <p><span>${product.price_egp}</span></p>
+                ${priceHTML(product)}
                 <p class="old_price">${product.dosage_form}</p>
             </div>
 

@@ -8636,11 +8636,12 @@ window.PRODUCTS_FALLBACK = [
     "trade_name": "Capixy Moisturizing Conditioner",
     "trade_name_ar": "كابيكسي بلسم مرطب",
     "company": "Capixy",
-    "price_egp": 0,
+    "price_egp": 350,
     "dosage_form": "Hair Conditioner",
     "category": "cosmetics",
     "image": "images/drugs/capixy-conditioner.jpg",
-    "stock": 0
+    "stock": 0,
+    "discount_percent": 20
   },
   {
     "id": 1785,
@@ -8651,7 +8652,8 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Hair Cream",
     "category": "cosmetics",
     "image": "images/drugs/capixy-hair-cream.jpg",
-    "stock": 1
+    "stock": 1,
+    "discount_percent": 20
   },
   {
     "id": 1786,
@@ -8662,18 +8664,20 @@ window.PRODUCTS_FALLBACK = [
     "dosage_form": "Hair Serum",
     "category": "cosmetics",
     "image": "images/drugs/capixy-serum.jpg",
-    "stock": 0
+    "stock": 0,
+    "discount_percent": 20
   },
   {
     "id": 1787,
     "trade_name": "Capixy Shampoo",
     "trade_name_ar": "كابيكسي شامبو",
     "company": "Capixy",
-    "price_egp": 0,
+    "price_egp": 320,
     "dosage_form": "Hair Shampoo",
     "category": "cosmetics",
     "image": "images/drugs/capixy-shampoo.jpg",
-    "stock": 0
+    "stock": 0,
+    "discount_percent": 20
   },
   {
     "id": 1788,

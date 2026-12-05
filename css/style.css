@@ -632,6 +632,23 @@ img {
     font-weight: normal;
 }
 
+/* Discount: original list price struck through + the -N% tag */
+.price .was_price {
+    color: #888;
+    font-size: 14px;
+    font-weight: normal;
+}
+
+.price .discount-tag {
+    background: #e53935;
+    color: #fff;
+    font-size: 12px;
+    font-weight: bold;
+    padding: 2px 7px;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
 .product .icon {
     display: flex;
     gap: 10px;

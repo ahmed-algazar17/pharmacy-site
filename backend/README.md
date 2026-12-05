@@ -56,6 +56,7 @@ The server starts on **http://localhost:3000** by default:
 | `ADMIN_PASSWORD` | recommended | Password for the seeded admin user. |
 | `DATABASE_PATH` | no | SQLite file path (default `backend/data/pharmacy.db`) |
 | `VF_CASH_NUMBER` | no | The pharmacy's Vodafone Cash wallet number. When set, checkout offers manual Vodafone Cash payment (customers transfer to this number, give their sender number, and may attach a screenshot — the admin verifies the transfer in his wallet, then confirms the order). Leave unset to hide the option. |
+| `AI_BOT_TOKEN` | no | Shared secret for the external AI prescription reader. When set, the `/api/bot/` endpoints below accept requests carrying it in the `X-Bot-Token` header. Leave unset to disable them (they answer 404). |
 
 > Never commit a real `.env` file — it is git-ignored. Only `.env.example` (with placeholder values) is in the repo.
 
@@ -83,6 +84,8 @@ The server starts on **http://localhost:3000** by default:
 
 Order statuses: `pending → confirmed → preparing → shipped → delivered`, or `cancelled`.
 
+**Discounts (v12):** a product may carry `discount_percent` (integer 0–90, editable in the admin product form). Product payloads expose `price_egp` (the original list price), `discount_percent` and `effective_price` = `round(price_egp × (1 − discount_percent/100), 2)`. Orders (including strip orders — the strip price derives from the effective box price — and prescription create-order) always charge `effective_price`, calculated on the server. The catalog file (`data/catalog/pharmacy-catalog.json`) is the source of truth for prices and discounts: on every startup the server syncs `price_egp` / `discount_percent` from it into existing rows (stock is never synced), so corrected catalog prices reach an existing database with **no data reset**.
+
 ### Admin (requires login with an `admin` role user)
 | Method | Endpoint | Description |
 |---|---|---|
@@ -93,6 +96,19 @@ Order statuses: `pending → confirmed → preparing → shipped → delivered`,
 | PUT | `/api/admin/products/:id` | Edit a product |
 | DELETE | `/api/admin/products/:id` | Delete a product |
 | GET | `/api/admin/messages` | Contact / newsletter messages (also shown in the admin page) |
+| GET | `/api/admin/prescriptions` | Prescription requests (الروشتات), including each request's AI reading when one was posted |
+| POST | `/api/admin/prescriptions/:id/create-order` | Create a regular COD `pending` order from confirmed reading lines. Body: `{ lines: [{ product_id, quantity }] }`; also marks the request handled |
+
+### AI prescription reader (bot, requires `AI_BOT_TOKEN`)
+An external reader (Muse) reads uploaded prescription photos and posts the reading back — the server itself never calls an AI API. Every request must carry the token in the `X-Bot-Token` header; when `AI_BOT_TOKEN` is unset the whole group answers 404.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/bot/prescriptions/pending` | Requests with `ai_status = 'pending'` (includes image filenames) |
+| GET | `/api/bot/prescriptions/:id/image/:index` | Stream one uploaded prescription photo |
+| POST | `/api/bot/prescriptions/:id/reading` | Post a reading `{ items: [{ raw, name, strength, form, quantity, notes, match: { product_id, confidence } }], summary }`, or a failure `{ failed: true, reason }` |
+| GET | `/api/bot/products/search?q=...` | Up to 10 catalog matches (id, names, form, price, stock) for picking `match.product_id` |
+| GET | `/api/bot/activity?since=<ISO-8601>` | New-activity feed for the watcher: orders and prescription requests created strictly after `since`, oldest first, plus `server_time` (pass it back as the next `since`). Missing/unparseable `since` falls back to the last 15 minutes — never the whole history |
 
 ## Deployment notes
 
