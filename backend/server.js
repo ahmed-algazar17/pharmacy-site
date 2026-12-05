@@ -57,21 +57,45 @@ const RATING_COLUMNS = `
   (SELECT ROUND(AVG(rating), 2) FROM reviews WHERE product_id = products.id) AS rating_avg,
   (SELECT COUNT(*) FROM reviews WHERE product_id = products.id) AS rating_count`;
 
-// Price of ONE strip (شريط) for a product sold by the strip: the box
-// price divided by the strips in the box, rounded UP to the nearest
-// 0.5 EGP (a strip never costs less than its exact share). Returns null
-// when the product is box-only (strips_per_box not set).
+// A product's discount (نسبة الخصم): an integer 0–90 stored on the row.
+// Anything outside that range (or not an integer) counts as no discount.
+function discountPercent(product) {
+  const d = Number(product && product.discount_percent);
+  return Number.isInteger(d) && d >= 0 && d <= 90 ? d : 0;
+}
+
+// The price a customer actually pays for one box: the list price
+// (price_egp) reduced by discount_percent, rounded to 2 decimals.
+// price_egp always stays the ORIGINAL list price in payloads; orders
+// charge effectivePrice.
+function effectivePrice(product) {
+  const price = Number(product && product.price_egp) || 0;
+  const d = discountPercent(product);
+  if (!d) return price;
+  return Math.round(price * (1 - d / 100) * 100) / 100;
+}
+
+// Price of ONE strip (شريط) for a product sold by the strip: the
+// EFFECTIVE box price divided by the strips in the box, rounded UP to
+// the nearest 0.5 EGP (a strip never costs less than its exact share).
+// Returns null when the product is box-only (strips_per_box not set).
 function stripPrice(product) {
   const perBox = Number(product && product.strips_per_box);
   if (!Number.isInteger(perBox) || perBox <= 0) return null;
-  return Math.ceil(((Number(product.price_egp) || 0) / perBox) * 2) / 2;
+  return Math.ceil((effectivePrice(product) / perBox) * 2) / 2;
 }
 
-// Attach the derived strip_price to a product row before it leaves the
-// API, so the frontend never re-derives it differently.
+// Attach the derived discount fields + strip_price to a product row
+// before it leaves the API, so the frontend never re-derives them
+// differently. price_egp remains the original list price.
 function presentProduct(product) {
   if (!product) return product;
-  return { ...product, strip_price: stripPrice(product) };
+  return {
+    ...product,
+    discount_percent: discountPercent(product),
+    effective_price: effectivePrice(product),
+    strip_price: stripPrice(product),
+  };
 }
 
 app.get('/api/products', (req, res) => {
@@ -245,10 +269,12 @@ app.get('/api/config', (req, res) => {
 // Image uploads (prescription photos + Vodafone Cash transfer proofs)
 // ---------------------------------------------------------------------------
 
-// Uploaded images live under backend/uploads/ and are served ONLY
-// through admin-authenticated routes — the static middleware is
-// explicitly blocked from that path further down.
-const UPLOADS_ROOT = path.join(__dirname, 'uploads');
+// Uploaded images live under backend/data/uploads/ (inside the data
+// dir, so a single persistent disk mounted on backend/data preserves
+// the database AND the uploads together) and are served ONLY through
+// admin-authenticated routes — the static middleware is explicitly
+// blocked from that path further down.
+const UPLOADS_ROOT = path.join(__dirname, 'data', 'uploads');
 const PRESCRIPTION_UPLOADS_DIR = path.join(UPLOADS_ROOT, 'prescriptions');
 const ORDER_PROOF_UPLOADS_DIR = path.join(UPLOADS_ROOT, 'order-proofs');
 fs.mkdirSync(PRESCRIPTION_UPLOADS_DIR, { recursive: true });
@@ -348,7 +374,7 @@ function placeOrder(req, res) {
     // sold by the strip. The unit price always comes from the database:
     // the box price, or the derived strip price.
     const unit = item.unit === 'strip' ? 'strip' : 'box';
-    let unitPrice = product.price_egp;
+    let unitPrice = effectivePrice(product);
     if (unit === 'strip') {
       unitPrice = stripPrice(product);
       if (unitPrice === null) {
@@ -450,7 +476,7 @@ function searchProducts(q, limit = 10) {
   if (like === '%%') return [];
   return db
     .prepare(
-      `SELECT id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, stock, strips_per_box
+      `SELECT id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, stock, strips_per_box, discount_percent
        FROM products
        WHERE trade_name LIKE ? OR trade_name_ar LIKE ? OR company LIKE ?
        ORDER BY id ASC LIMIT ?`
@@ -739,13 +765,14 @@ adminRouter.post('/prescriptions/:id/create-order', (req, res) => {
       return res.status(400).json({ error: `Unknown product id: ${line && line.product_id}` });
     }
     const quantity = Math.max(1, parseInt(line.quantity, 10) || 1);
-    subtotal += product.price_egp * quantity;
+    const unitPrice = effectivePrice(product);
+    subtotal += unitPrice * quantity;
     snapshot.push({
       id: product.id,
       trade_name: product.trade_name,
       unit: 'box',
       label: product.trade_name,
-      price_egp: product.price_egp,
+      price_egp: unitPrice,
       quantity,
     });
   }
@@ -820,8 +847,17 @@ function parseStripsPerBox(value) {
   return { value: n };
 }
 
+// discount_percent (نسبة الخصم): an integer 0–90. Returns the parsed
+// value, or null when the input is invalid.
+function parseDiscountPercent(value) {
+  if (value === undefined || value === null || value === '') return 0;
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 0 || n > 90) return null;
+  return n;
+}
+
 adminRouter.post('/products', (req, res) => {
-  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box } = req.body || {};
+  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box, discount_percent } = req.body || {};
   if (!trade_name || price_egp === undefined) {
     return res.status(400).json({ error: 'trade_name and price_egp are required' });
   }
@@ -836,9 +872,13 @@ adminRouter.post('/products', (req, res) => {
   if (strips === null) {
     return res.status(400).json({ error: 'strips_per_box must be a positive whole number' });
   }
+  const discount = parseDiscountPercent(discount_percent);
+  if (discount === null) {
+    return res.status(400).json({ error: 'discount_percent must be a whole number between 0 and 90' });
+  }
   const result = db
     .prepare(
-      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box, discount_percent) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )
     .run(
       String(trade_name).trim(),
@@ -849,7 +889,8 @@ adminRouter.post('/products', (req, res) => {
       category || '',
       image || '',
       stockValue,
-      strips.value
+      strips.value,
+      discount
     );
   res.status(201).json(presentProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid)));
 });
@@ -869,9 +910,17 @@ adminRouter.put('/products/:id', (req, res) => {
     }
     stripsValue = strips.value;
   }
+  let discountValue = existing.discount_percent || 0;
+  if (body.discount_percent !== undefined) {
+    const discount = parseDiscountPercent(body.discount_percent);
+    if (discount === null) {
+      return res.status(400).json({ error: 'discount_percent must be a whole number between 0 and 90' });
+    }
+    discountValue = discount;
+  }
   const merged = { ...existing, ...body };
   db.prepare(
-    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ?, stock = ?, strips_per_box = ? WHERE id = ?'
+    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ?, stock = ?, strips_per_box = ?, discount_percent = ? WHERE id = ?'
   ).run(
     String(merged.trade_name).trim(),
     merged.trade_name_ar || '',
@@ -882,6 +931,7 @@ adminRouter.put('/products/:id', (req, res) => {
     merged.image || '',
     parseStock(merged.stock) ?? 0,
     stripsValue,
+    discountValue,
     req.params.id
   );
   res.json(presentProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id)));
