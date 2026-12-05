@@ -26,6 +26,8 @@ window.productCardHTML = function (product, cart, favorite) {
 
             ${stockBadgeHTML(product)}
 
+            ${unitPickerHTML(product, 'c')}
+
             <div class="icon">
                 <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                     <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}
@@ -51,7 +53,9 @@ window.bindCardButtons = function (container, data) {
             if (!selectedProduct) return
             if (!isInStock(selectedProduct)) return // out of stock: button is disabled
 
-            addToCart(selectedProduct)
+            // Honor the card's unit picker (علبة / شريط) when present.
+            const pick = readUnitPicker(button.closest('.product'))
+            if (!addToCart(selectedProduct, pick.unit, pick.quantity)) return
 
             document.querySelectorAll(`.btn_add_cart[data-id="${productId}"]`).forEach(btn => {
                 btn.classList.add("active")

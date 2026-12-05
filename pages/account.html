@@ -479,7 +479,7 @@
                 container.innerHTML = orders.map(order => `
                     <div class="order-card" style="border:1px solid #eee; border-radius:8px; padding:15px; margin-bottom:15px;">
                         <p><strong>Order #${order.id}</strong> — ${order.created_at} — <strong>${order.status}</strong></p>
-                        <p>${order.items.map(i => i.trade_name + ' × ' + i.quantity).join(', ')}</p>
+                        <p>${order.items.map(i => (i.label || i.trade_name) + ' × ' + i.quantity).join(', ')}</p>
                         <p><strong>Total: ${order.total} EGP</strong></p>
                     </div>
                 `).join("");

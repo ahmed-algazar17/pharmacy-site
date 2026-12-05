@@ -271,6 +271,11 @@ function catalogToProducts() {
       category: catalogCategory(entry),
       image: `images/drugs/${imageFile}`,
       stock: Math.max(0, Math.round(Number(entry.stock) || 0)),
+      // عدد الشرايط في العلبة — only present when the catalog entry
+      // sets it, so products stay box-only by default.
+      ...(Number.isInteger(entry.strips_per_box) && entry.strips_per_box > 0
+        ? { strips_per_box: entry.strips_per_box }
+        : {}),
       _imageFile: imageFile,
     };
   });

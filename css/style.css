@@ -1498,3 +1498,34 @@ footer .bottom_footer .payment_img {
 
 
 
+
+/* Unit picker (box / strip) on product cards */
+.unit-picker {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0;
+    flex-wrap: wrap;
+}
+.unit-picker select,
+.unit-picker input[type="number"] {
+    padding: 4px 6px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    font-size: 14px;
+    background: #fff;
+}
+.unit-picker input[type="number"] {
+    width: 58px;
+    text-align: center;
+}
+.unit-tag {
+    display: inline-block;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: #eaf4fb;
+    color: #0077b6;
+    font-weight: 700;
+    font-size: 12px;
+    vertical-align: middle;
+}

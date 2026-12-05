@@ -28,7 +28,8 @@ CREATE TABLE IF NOT EXISTS products (
   dosage_form TEXT DEFAULT '',
   category    TEXT DEFAULT '',
   image       TEXT DEFAULT '',
-  stock       INTEGER NOT NULL DEFAULT 0,
+  stock       REAL NOT NULL DEFAULT 0,
+  strips_per_box INTEGER,
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
@@ -53,7 +54,9 @@ CREATE TABLE IF NOT EXISTS orders (
   subtotal       REAL NOT NULL DEFAULT 0,
   shipping       REAL NOT NULL DEFAULT 0,
   total          REAL NOT NULL DEFAULT 0,
-  payment_method TEXT NOT NULL DEFAULT 'cash',
+  payment_method TEXT NOT NULL DEFAULT 'cod',
+  payer_number   TEXT DEFAULT '',          -- Vodafone Cash: the wallet the customer sent from
+  proof_image    TEXT DEFAULT '',          -- Vodafone Cash: stored transfer-screenshot filename
   status         TEXT NOT NULL DEFAULT 'pending',
   created_at     TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -77,10 +80,27 @@ CREATE TABLE IF NOT EXISTS reviews (
   created_at  TEXT NOT NULL DEFAULT (datetime('now')),
   UNIQUE (product_id, user_id)   -- one review per customer per product
 );
+
+CREATE TABLE IF NOT EXISTS prescription_requests (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  customer_name TEXT NOT NULL,
+  phone         TEXT NOT NULL,
+  notes         TEXT DEFAULT '',
+  images        TEXT NOT NULL DEFAULT '[]',   -- JSON array of stored filenames (backend/uploads/prescriptions/)
+  status        TEXT NOT NULL DEFAULT 'new',  -- 'new' | 'handled'
+  created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
 `);
 
 // Migrations: databases created before trade_name_ar / stock existed
-// need those columns added.
+// need those columns added. strips_per_box (عدد الشرايط في العلبة) is
+// added the same way. All migrations are idempotent — they run on every
+// startup and only touch columns that are actually missing, so an
+// existing install picks the new columns up with NO data reset.
+// Note on stock: older databases declare it INTEGER, but SQLite stores
+// values dynamically — a fractional stock such as 0.67 (boxes left after
+// strip sales) is kept as a REAL in an INTEGER column without loss, so
+// no table rebuild is needed for fractional stock either.
 (function migrateProducts() {
   const columns = db.prepare('PRAGMA table_info(products)').all();
   if (!columns.some(c => c.name === 'trade_name_ar')) {
@@ -88,8 +108,27 @@ CREATE TABLE IF NOT EXISTS reviews (
     console.log('[db] Added products.trade_name_ar column');
   }
   if (!columns.some(c => c.name === 'stock')) {
-    db.exec('ALTER TABLE products ADD COLUMN stock INTEGER NOT NULL DEFAULT 0');
+    db.exec('ALTER TABLE products ADD COLUMN stock REAL NOT NULL DEFAULT 0');
     console.log('[db] Added products.stock column');
+  }
+  if (!columns.some(c => c.name === 'strips_per_box')) {
+    db.exec('ALTER TABLE products ADD COLUMN strips_per_box INTEGER');
+    console.log('[db] Added products.strips_per_box column');
+  }
+})();
+
+// Orders: Vodafone Cash orders carry the payer's wallet number and an
+// optional transfer-screenshot filename. Added idempotently, like the
+// product columns above — existing installs keep their orders.
+(function migrateOrders() {
+  const columns = db.prepare('PRAGMA table_info(orders)').all();
+  if (!columns.some(c => c.name === 'payer_number')) {
+    db.exec("ALTER TABLE orders ADD COLUMN payer_number TEXT DEFAULT ''");
+    console.log('[db] Added orders.payer_number column');
+  }
+  if (!columns.some(c => c.name === 'proof_image')) {
+    db.exec("ALTER TABLE orders ADD COLUMN proof_image TEXT DEFAULT ''");
+    console.log('[db] Added orders.proof_image column');
   }
 })();
 
@@ -109,8 +148,8 @@ function seedProducts() {
     return;
   }
   const insert = db.prepare(`
-    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   // One transaction for the whole seed: thousands of individual
   // auto-committed inserts make first startup take minutes on slow disks.
@@ -126,7 +165,8 @@ function seedProducts() {
         p.dosage_form || '',
         p.category || '',
         p.image || '',
-        Math.max(0, parseInt(p.stock, 10) || 0)
+        Math.max(0, Math.round((Number(p.stock) || 0) * 100) / 100),
+        Number.isInteger(p.strips_per_box) && p.strips_per_box > 0 ? p.strips_per_box : null
       );
     }
     db.exec('COMMIT');
@@ -399,8 +439,8 @@ function importCatalogProducts() {
   );
   const usedIds = new Set(db.prepare('SELECT id FROM products').all().map(r => r.id));
   const insert = db.prepare(`
-    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO products (id, trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
 
   const sorted = [...catalog].sort((a, b) => String(a.slug).localeCompare(String(b.slug)));
@@ -422,7 +462,8 @@ function importCatalogProducts() {
         entry.dosage_form || '',
         catalogCategory(entry),
         `images/drugs/${entry.slug}.jpg`,
-        Math.max(0, Math.round(Number(entry.stock) || 0))
+        Math.max(0, Math.round(Number(entry.stock) || 0)),
+        Number.isInteger(entry.strips_per_box) && entry.strips_per_box > 0 ? entry.strips_per_box : null
       );
       usedIds.add(id);
       existing.add(name.toLowerCase());

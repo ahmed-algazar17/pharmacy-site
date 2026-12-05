@@ -18,6 +18,8 @@ if (fs.existsSync(envFile)) {
 }
 
 const express = require('express');
+const multer = require('multer');
+const crypto = require('crypto');
 const db = require('./src/db');
 const {
   hashPassword,
@@ -55,6 +57,23 @@ const RATING_COLUMNS = `
   (SELECT ROUND(AVG(rating), 2) FROM reviews WHERE product_id = products.id) AS rating_avg,
   (SELECT COUNT(*) FROM reviews WHERE product_id = products.id) AS rating_count`;
 
+// Price of ONE strip (شريط) for a product sold by the strip: the box
+// price divided by the strips in the box, rounded UP to the nearest
+// 0.5 EGP (a strip never costs less than its exact share). Returns null
+// when the product is box-only (strips_per_box not set).
+function stripPrice(product) {
+  const perBox = Number(product && product.strips_per_box);
+  if (!Number.isInteger(perBox) || perBox <= 0) return null;
+  return Math.ceil(((Number(product.price_egp) || 0) / perBox) * 2) / 2;
+}
+
+// Attach the derived strip_price to a product row before it leaves the
+// API, so the frontend never re-derives it differently.
+function presentProduct(product) {
+  if (!product) return product;
+  return { ...product, strip_price: stripPrice(product) };
+}
+
 app.get('/api/products', (req, res) => {
   const { category, search } = req.query;
   let sql = `SELECT products.*, ${RATING_COLUMNS} FROM products WHERE 1=1`;
@@ -68,7 +87,7 @@ app.get('/api/products', (req, res) => {
     params.push(`%${search}%`, `%${search}%`, `%${search}%`);
   }
   sql += ' ORDER BY id ASC';
-  res.json(db.prepare(sql).all(...params));
+  res.json(db.prepare(sql).all(...params).map(presentProduct));
 });
 
 app.get('/api/products/:id', (req, res) => {
@@ -76,7 +95,7 @@ app.get('/api/products/:id', (req, res) => {
     .prepare(`SELECT products.*, ${RATING_COLUMNS} FROM products WHERE id = ?`)
     .get(req.params.id);
   if (!product) return res.status(404).json({ error: 'Product not found' });
-  res.json(product);
+  res.json(presentProduct(product));
 });
 
 // ---------------------------------------------------------------------------
@@ -212,20 +231,110 @@ app.post('/api/contact', (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// Public site config
+// ---------------------------------------------------------------------------
+
+// Non-secret storefront settings the frontend needs. The Vodafone Cash
+// wallet number comes from the VF_CASH_NUMBER env var — it is never
+// hardcoded, and when it is unset the checkout hides the option.
+app.get('/api/config', (req, res) => {
+  res.json({ vf_cash_number: (process.env.VF_CASH_NUMBER || '').trim() });
+});
+
+// ---------------------------------------------------------------------------
+// Image uploads (prescription photos + Vodafone Cash transfer proofs)
+// ---------------------------------------------------------------------------
+
+// Uploaded images live under backend/uploads/ and are served ONLY
+// through admin-authenticated routes — the static middleware is
+// explicitly blocked from that path further down.
+const UPLOADS_ROOT = path.join(__dirname, 'uploads');
+const PRESCRIPTION_UPLOADS_DIR = path.join(UPLOADS_ROOT, 'prescriptions');
+const ORDER_PROOF_UPLOADS_DIR = path.join(UPLOADS_ROOT, 'order-proofs');
+fs.mkdirSync(PRESCRIPTION_UPLOADS_DIR, { recursive: true });
+fs.mkdirSync(ORDER_PROOF_UPLOADS_DIR, { recursive: true });
+
+function makeImageUpload(dir) {
+  return multer({
+    storage: multer.diskStorage({
+      destination: (_req, _file, cb) => cb(null, dir),
+      filename: (_req, file, cb) => {
+        const ext = path.extname(file.originalname || '').toLowerCase();
+        cb(null, crypto.randomBytes(16).toString('hex') + ext);
+      },
+    }),
+    limits: { fileSize: 8 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const okTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      const okExts = ['.jpg', '.jpeg', '.png', '.webp'];
+      const ext = path.extname(file.originalname || '').toLowerCase();
+      if (okTypes.includes(file.mimetype) && okExts.includes(ext)) return cb(null, true);
+      cb(new Error('Only JPG, PNG or WebP images are allowed'));
+    },
+  });
+}
+
+const orderProofUpload = makeImageUpload(ORDER_PROOF_UPLOADS_DIR).single('proof');
+
+// ---------------------------------------------------------------------------
 // Orders
 // ---------------------------------------------------------------------------
 
 // Create an order. Works for guests; if a valid token is sent the order is
 // also linked to that user account. Prices are always taken from the
 // database — prices sent by the client are ignored.
+// The request is plain JSON, except for Vodafone Cash orders with a
+// transfer screenshot attached, which arrive as multipart/form-data
+// (items then travels as a JSON string field).
 app.post('/api/orders', optionalAuth, (req, res) => {
-  const { name, customer_name, phone, address, email, payment_method, items } = req.body || {};
+  if ((req.headers['content-type'] || '').includes('multipart/form-data')) {
+    orderProofUpload(req, res, (err) => {
+      if (err) {
+        const message = err.code === 'LIMIT_FILE_SIZE'
+          ? 'The proof image must be at most 8MB'
+          : err.message || 'Upload failed';
+        return res.status(400).json({ error: message });
+      }
+      placeOrder(req, res);
+    });
+  } else {
+    placeOrder(req, res);
+  }
+});
+
+function placeOrder(req, res) {
+  const body = req.body || {};
+  const { name, customer_name, phone, address, email } = body;
+  let items = body.items;
+  if (typeof items === 'string') {
+    try { items = JSON.parse(items); } catch { items = null; }
+  }
   const customerName = name || customer_name;
   if (!customerName || !phone || !address) {
     return res.status(400).json({ error: 'Name, phone and address are required' });
   }
   if (!Array.isArray(items) || items.length === 0) {
     return res.status(400).json({ error: 'Order must contain at least one item' });
+  }
+
+  // Payment: 'cod' (cash on delivery) or 'vodafone_cash' (manual wallet
+  // transfer, verified by the admin in his own wallet — no gateway).
+  // A Vodafone Cash order must name the wallet it was sent from.
+  const paymentMethod = body.payment_method === 'vodafone_cash'
+    ? 'vodafone_cash'
+    : (body.payment_method ? String(body.payment_method) : 'cod');
+  let payerNumber = '';
+  let proofImage = '';
+  if (paymentMethod === 'vodafone_cash') {
+    payerNumber = String(body.payer_number || '').trim();
+    if (!/^01[0125][0-9]{8}$/.test(payerNumber)) {
+      if (req.file) { try { fs.unlinkSync(req.file.path); } catch { /* ignore */ } }
+      return res.status(400).json({ error: 'A valid Egyptian mobile number is required as the Vodafone Cash sender number' });
+    }
+    proofImage = req.file ? req.file.filename : '';
+  } else if (req.file) {
+    // A proof screenshot on a non-Vodafone order is meaningless — drop it.
+    try { fs.unlinkSync(req.file.path); } catch { /* ignore */ }
   }
 
   const getProduct = db.prepare('SELECT * FROM products WHERE id = ?');
@@ -235,11 +344,24 @@ app.post('/api/orders', optionalAuth, (req, res) => {
     const product = getProduct.get(item.id);
     if (!product) return res.status(400).json({ error: `Unknown product id: ${item.id}` });
     const quantity = Math.max(1, parseInt(item.quantity, 10) || 1);
-    subtotal += product.price_egp * quantity;
+    // Unit: 'box' (علبة, the default) or 'strip' (شريط) for medicines
+    // sold by the strip. The unit price always comes from the database:
+    // the box price, or the derived strip price.
+    const unit = item.unit === 'strip' ? 'strip' : 'box';
+    let unitPrice = product.price_egp;
+    if (unit === 'strip') {
+      unitPrice = stripPrice(product);
+      if (unitPrice === null) {
+        return res.status(400).json({ error: `${product.trade_name} is not sold by the strip` });
+      }
+    }
+    subtotal += unitPrice * quantity;
     snapshot.push({
       id: product.id,
       trade_name: product.trade_name,
-      price_egp: product.price_egp,
+      unit,
+      label: unit === 'strip' ? `${product.trade_name} — شريط` : product.trade_name,
+      price_egp: unitPrice,
       quantity,
     });
   }
@@ -248,8 +370,8 @@ app.post('/api/orders', optionalAuth, (req, res) => {
 
   const result = db
     .prepare(
-      `INSERT INTO orders (user_id, customer_name, email, phone, address, items, subtotal, shipping, total, payment_method)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO orders (user_id, customer_name, email, phone, address, items, subtotal, shipping, total, payment_method, payer_number, proof_image)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
     .run(
       req.user ? req.user.sub : null,
@@ -261,12 +383,14 @@ app.post('/api/orders', optionalAuth, (req, res) => {
       subtotal,
       shipping,
       total,
-      payment_method ? String(payment_method) : 'cash'
+      paymentMethod,
+      payerNumber,
+      proofImage
     );
 
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(result.lastInsertRowid);
   res.status(201).json({ order: presentOrder(order) });
-});
+}
 
 // The signed-in user's own orders.
 app.get('/api/orders/mine', requireAuth, (req, res) => {
@@ -279,6 +403,62 @@ app.get('/api/orders/mine', requireAuth, (req, res) => {
 function presentOrder(order) {
   return { ...order, items: JSON.parse(order.items) };
 }
+
+// ---------------------------------------------------------------------------
+// Prescription requests (رفع الروشتة) — public submit, admin-only images
+// ---------------------------------------------------------------------------
+
+// Uploaded prescription photos are stored under
+// backend/uploads/prescriptions/ (see the upload plumbing above) and
+// served only through the authenticated admin route below.
+const UPLOADS_DIR = PRESCRIPTION_UPLOADS_DIR;
+const prescriptionUpload = makeImageUpload(UPLOADS_DIR);
+
+function presentPrescription(row) {
+  if (!row) return row;
+  let images = [];
+  try { images = JSON.parse(row.images || '[]'); } catch { images = []; }
+  return { ...row, images };
+}
+
+function removePrescriptionFiles(row) {
+  const { images } = presentPrescription(row);
+  for (const filename of images) {
+    try { fs.unlinkSync(path.join(UPLOADS_DIR, path.basename(filename))); } catch { /* already gone */ }
+  }
+}
+
+// Submit a prescription request. Works for guests — name + phone and at
+// least one prescription photo are required.
+app.post('/api/prescriptions', (req, res) => {
+  prescriptionUpload.array('images', 3)(req, res, (err) => {
+    if (err) {
+      const message = err.code === 'LIMIT_FILE_SIZE'
+        ? 'Each image must be at most 8MB'
+        : err.message || 'Upload failed';
+      return res.status(400).json({ error: message });
+    }
+    const { name, phone, notes } = req.body || {};
+    const files = req.files || [];
+    if (!name || !String(name).trim() || !phone || !String(phone).trim()) {
+      files.forEach(f => { try { fs.unlinkSync(f.path); } catch { /* ignore */ } });
+      return res.status(400).json({ error: 'Name and phone are required' });
+    }
+    if (files.length === 0) {
+      return res.status(400).json({ error: 'Please attach at least one prescription image' });
+    }
+    const result = db
+      .prepare('INSERT INTO prescription_requests (customer_name, phone, notes, images) VALUES (?, ?, ?, ?)')
+      .run(
+        String(name).trim(),
+        String(phone).trim(),
+        notes ? String(notes).trim() : '',
+        JSON.stringify(files.map(f => f.filename))
+      );
+    const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(result.lastInsertRowid);
+    res.status(201).json({ request: presentPrescription(row) });
+  });
+});
 
 // ---------------------------------------------------------------------------
 // Admin (requires an admin-role login)
@@ -314,17 +494,36 @@ adminRouter.patch('/orders/:id', (req, res) => {
   const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
   if (!order) return res.status(404).json({ error: 'Order not found' });
 
-  // Aggregate quantities per product (an order could list a product on
-  // more than one line) so checks and updates use the true totals.
-  const totals = new Map();
+  // Aggregate the order per product, split by unit. Stock is denominated
+  // in BOXES (fractional since strip sales exist): a box line consumes
+  // its quantity in boxes, a strip line consumes quantity /
+  // strips_per_box boxes. Lines from before strip ordering have no unit
+  // and count as boxes.
+  const boxQty = new Map();
+  const stripQty = new Map();
   for (const item of JSON.parse(order.items)) {
     const quantity = Number(item.quantity) || 0;
-    if (quantity > 0) totals.set(item.id, (totals.get(item.id) || 0) + quantity);
+    if (quantity <= 0) continue;
+    if (item.unit === 'strip') stripQty.set(item.id, (stripQty.get(item.id) || 0) + quantity);
+    else boxQty.set(item.id, (boxQty.get(item.id) || 0) + quantity);
   }
+  const productIds = new Set([...boxQty.keys(), ...stripQty.keys()]);
 
   const getProduct = db.prepare('SELECT * FROM products WHERE id = ?');
-  const decrementStock = db.prepare('UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?');
-  const restoreStock = db.prepare('UPDATE products SET stock = stock + ? WHERE id = ?');
+  const decrementStock = db.prepare('UPDATE products SET stock = MAX(0, ROUND(stock - ?, 2)) WHERE id = ?');
+  const restoreStock = db.prepare('UPDATE products SET stock = ROUND(stock + ?, 2) WHERE id = ?');
+
+  // Boxes this order needs from one product (rounded to 2 decimals), or
+  // null when its strip lines cannot be converted (product gone, or no
+  // longer sold by the strip).
+  function boxesNeeded(product, productId) {
+    const boxes = boxQty.get(productId) || 0;
+    const strips = stripQty.get(productId) || 0;
+    if (strips === 0) return boxes;
+    const perBox = Number(product && product.strips_per_box);
+    if (!Number.isInteger(perBox) || perBox <= 0) return null;
+    return Math.round((boxes + strips / perBox) * 100) / 100;
+  }
 
   let failure = null;
   db.exec('BEGIN IMMEDIATE');
@@ -333,24 +532,39 @@ adminRouter.patch('/orders/:id', (req, res) => {
       // Confirmation is the moment stock is actually taken. Check every
       // line first; if anything is short, the whole confirmation is
       // rejected — the order stays pending and stock is untouched.
-      for (const [productId, quantity] of totals) {
+      // Availability: whole boxes = floor(stock); strips =
+      // floor(stock × strips_per_box); and the combined box requirement
+      // of mixed lines must fit the stock as well.
+      for (const productId of productIds) {
         const product = getProduct.get(productId);
-        if (!product || quantity > product.stock) {
+        const needed = product ? boxesNeeded(product, productId) : null;
+        const boxes = boxQty.get(productId) || 0;
+        const strips = stripQty.get(productId) || 0;
+        const perBox = Number(product && product.strips_per_box);
+        if (
+          !product || needed === null ||
+          boxes > Math.floor(product.stock) ||
+          (strips > 0 && strips > Math.floor(product.stock * perBox)) ||
+          needed > product.stock + 1e-9
+        ) {
           failure = `Not enough stock for ${product ? product.trade_name : productId}`;
           break;
         }
       }
       if (!failure) {
-        for (const [productId, quantity] of totals) {
-          decrementStock.run(quantity, productId);
+        for (const productId of productIds) {
+          decrementStock.run(boxesNeeded(getProduct.get(productId), productId), productId);
         }
       }
     }
     if (!failure) {
       db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, req.params.id);
       if (status === 'cancelled' && STOCK_DEDUCTED_STATUSES.includes(order.status)) {
-        for (const [productId, quantity] of totals) {
-          restoreStock.run(quantity, productId);
+        for (const productId of productIds) {
+          const needed = boxesNeeded(getProduct.get(productId), productId);
+          // If the strip conversion is no longer possible, at least
+          // return the whole-box part of the order.
+          restoreStock.run(needed === null ? (boxQty.get(productId) || 0) : needed, productId);
         }
       }
     }
@@ -366,6 +580,17 @@ adminRouter.patch('/orders/:id', (req, res) => {
 
 adminRouter.get('/messages', (req, res) => {
   res.json(db.prepare('SELECT * FROM messages ORDER BY id DESC').all());
+});
+
+// Stream an order's Vodafone Cash transfer screenshot. Admin-only, like
+// the prescription photos — the file is not public static content.
+adminRouter.get('/orders/:id/proof', (req, res) => {
+  const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
+  if (!order) return res.status(404).json({ error: 'Order not found' });
+  if (!order.proof_image) return res.status(404).json({ error: 'This order has no proof image' });
+  const filePath = path.join(ORDER_PROOF_UPLOADS_DIR, path.basename(order.proof_image));
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Proof image file missing' });
+  res.sendFile(filePath);
 });
 
 adminRouter.get('/reviews', (req, res) => {
@@ -385,21 +610,72 @@ adminRouter.delete('/reviews/:id', (req, res) => {
   res.status(204).end();
 });
 
-adminRouter.get('/products', (req, res) => {
-  res.json(db.prepare('SELECT * FROM products ORDER BY id ASC').all());
+// --- Prescription requests (الروشتات) ---
+adminRouter.get('/prescriptions', (req, res) => {
+  const rows = db.prepare('SELECT * FROM prescription_requests ORDER BY id DESC').all();
+  res.json(rows.map(presentPrescription));
 });
 
-// Stock (الرصيد) must be a non-negative integer when provided.
-// Returns the parsed value, or null when the input is invalid.
+// Stream one uploaded prescription photo. Admin-only: the files are not
+// reachable as static content (see the /backend/uploads block below).
+adminRouter.get('/prescriptions/:id/image/:index', (req, res) => {
+  const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Prescription request not found' });
+  const { images } = presentPrescription(row);
+  const filename = images[Number(req.params.index)];
+  if (!filename) return res.status(404).json({ error: 'Image not found' });
+  const filePath = path.join(UPLOADS_DIR, path.basename(filename));
+  if (!fs.existsSync(filePath)) return res.status(404).json({ error: 'Image file missing' });
+  res.sendFile(filePath);
+});
+
+adminRouter.patch('/prescriptions/:id', (req, res) => {
+  const { status } = req.body || {};
+  if (!['new', 'handled'].includes(status)) {
+    return res.status(400).json({ error: "Status must be 'new' or 'handled'" });
+  }
+  const result = db.prepare('UPDATE prescription_requests SET status = ? WHERE id = ?').run(status, req.params.id);
+  if (result.changes === 0) return res.status(404).json({ error: 'Prescription request not found' });
+  res.json({ request: presentPrescription(db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id)) });
+});
+
+adminRouter.delete('/prescriptions/:id', (req, res) => {
+  const row = db.prepare('SELECT * FROM prescription_requests WHERE id = ?').get(req.params.id);
+  if (!row) return res.status(404).json({ error: 'Prescription request not found' });
+  db.prepare('DELETE FROM prescription_requests WHERE id = ?').run(req.params.id);
+  removePrescriptionFiles(row);
+  res.status(204).end();
+});
+
+adminRouter.get('/products', (req, res) => {
+  res.json(db.prepare('SELECT * FROM products ORDER BY id ASC').all().map(presentProduct));
+});
+
+// Stock (الرصيد) is denominated in boxes and may be fractional (strip
+// sales leave fractions of a box), so it must be a non-negative number
+// with up to 2 decimals. Returns the parsed value, or null when the
+// input is invalid.
 function parseStock(value) {
   if (typeof value === 'string' && value.trim() === '') return null;
   const n = Number(value);
-  if (!Number.isInteger(n) || n < 0) return null;
-  return n;
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100) / 100;
+}
+
+// strips_per_box (عدد الشرايط في العلبة): a positive integer, or null
+// when the product is box-only. Returns { value } on success (value may
+// be null) or null when the input is invalid.
+function parseStripsPerBox(value) {
+  if (value === undefined || value === null || value === '' || value === 0 || value === '0') {
+    return { value: null };
+  }
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < 1) return null;
+  return { value: n };
 }
 
 adminRouter.post('/products', (req, res) => {
-  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock } = req.body || {};
+  const { trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box } = req.body || {};
   if (!trade_name || price_egp === undefined) {
     return res.status(400).json({ error: 'trade_name and price_egp are required' });
   }
@@ -407,12 +683,16 @@ adminRouter.post('/products', (req, res) => {
   if (stock !== undefined && stock !== null) {
     stockValue = parseStock(stock);
     if (stockValue === null) {
-      return res.status(400).json({ error: 'stock must be a non-negative integer' });
+      return res.status(400).json({ error: 'stock must be a non-negative number' });
     }
+  }
+  const strips = parseStripsPerBox(strips_per_box);
+  if (strips === null) {
+    return res.status(400).json({ error: 'strips_per_box must be a positive whole number' });
   }
   const result = db
     .prepare(
-      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+      'INSERT INTO products (trade_name, trade_name_ar, company, price_egp, dosage_form, category, image, stock, strips_per_box) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
     )
     .run(
       String(trade_name).trim(),
@@ -422,9 +702,10 @@ adminRouter.post('/products', (req, res) => {
       dosage_form || '',
       category || '',
       image || '',
-      stockValue
+      stockValue,
+      strips.value
     );
-  res.status(201).json(db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid));
+  res.status(201).json(presentProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(result.lastInsertRowid)));
 });
 
 adminRouter.put('/products/:id', (req, res) => {
@@ -432,11 +713,19 @@ adminRouter.put('/products/:id', (req, res) => {
   if (!existing) return res.status(404).json({ error: 'Product not found' });
   const body = req.body || {};
   if (body.stock !== undefined && body.stock !== null && parseStock(body.stock) === null) {
-    return res.status(400).json({ error: 'stock must be a non-negative integer' });
+    return res.status(400).json({ error: 'stock must be a non-negative number' });
+  }
+  let stripsValue = existing.strips_per_box;
+  if (body.strips_per_box !== undefined) {
+    const strips = parseStripsPerBox(body.strips_per_box);
+    if (strips === null) {
+      return res.status(400).json({ error: 'strips_per_box must be a positive whole number' });
+    }
+    stripsValue = strips.value;
   }
   const merged = { ...existing, ...body };
   db.prepare(
-    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ?, stock = ? WHERE id = ?'
+    'UPDATE products SET trade_name = ?, trade_name_ar = ?, company = ?, price_egp = ?, dosage_form = ?, category = ?, image = ?, stock = ?, strips_per_box = ? WHERE id = ?'
   ).run(
     String(merged.trade_name).trim(),
     merged.trade_name_ar || '',
@@ -446,9 +735,10 @@ adminRouter.put('/products/:id', (req, res) => {
     merged.category || '',
     merged.image || '',
     parseStock(merged.stock) ?? 0,
+    stripsValue,
     req.params.id
   );
-  res.json(db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id));
+  res.json(presentProduct(db.prepare('SELECT * FROM products WHERE id = ?').get(req.params.id)));
 });
 
 adminRouter.delete('/products/:id', (req, res) => {
@@ -464,6 +754,10 @@ app.use('/api/admin', adminRouter);
 // ---------------------------------------------------------------------------
 
 app.use('/admin', express.static(path.join(__dirname, 'public'), { index: 'admin.html' }));
+// Uploaded prescription photos must never be served as public static
+// files (the repo root served below contains backend/). They are only
+// reachable through the admin-authenticated API route above.
+app.use('/backend/uploads', (_req, res) => res.status(404).json({ error: 'Not found' }));
 app.use(express.static(path.join(__dirname, '..')));
 
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

@@ -55,6 +55,7 @@ The server starts on **http://localhost:3000** by default:
 | `ADMIN_EMAIL` | recommended | An admin user is seeded with this email on first start (if it doesn't exist yet). |
 | `ADMIN_PASSWORD` | recommended | Password for the seeded admin user. |
 | `DATABASE_PATH` | no | SQLite file path (default `backend/data/pharmacy.db`) |
+| `VF_CASH_NUMBER` | no | The pharmacy's Vodafone Cash wallet number. When set, checkout offers manual Vodafone Cash payment (customers transfer to this number, give their sender number, and may attach a screenshot — the admin verifies the transfer in his wallet, then confirms the order). Leave unset to hide the option. |
 
 > Never commit a real `.env` file — it is git-ignored. Only `.env.example` (with placeholder values) is in the repo.
 

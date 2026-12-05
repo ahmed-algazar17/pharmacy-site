@@ -36,6 +36,11 @@
   .stock-input { width: 64px; display: inline-block; padding: 5px; text-align: center; }
   .stock-saved { color: #1e8449; font-weight: 600; font-size: 12px; }
   tr.stock-flash td { background: #e3f4e8; transition: background .3s; }
+  .vf-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fdecea; color: #c00; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  .proof-thumb, .rx-thumb { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid #ddd; cursor: pointer; margin: 2px; vertical-align: middle; }
+  .rx-badge { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #c0392b; color: #fff; font-weight: 700; font-size: 13px; }
+  .rx-status { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fdf3e3; color: #a05a00; font-weight: 600; font-size: 13px; white-space: nowrap; }
+  .rx-status.handled { background: #e3f4e8; color: #1e8449; }
   #loginCard { max-width: 420px; margin: 60px auto; }
 </style>
 </head>
@@ -106,6 +111,21 @@
       <p id="reviewsEmpty"></p>
     </div>
 
+    <!-- Prescriptions -->
+    <div class="card">
+      <h2>الروشتات <span id="rxNewBadge" class="rx-badge hidden"></span></h2>
+      <button id="refreshPrescriptions">Refresh</button>
+      <div style="overflow-x:auto; margin-top:12px;">
+        <table>
+          <thead>
+            <tr><th>#</th><th>الاسم</th><th>التليفون</th><th>ملحوظات</th><th>الصور</th><th>التاريخ</th><th>الحالة</th><th></th></tr>
+          </thead>
+          <tbody id="prescriptionsBody"></tbody>
+        </table>
+      </div>
+      <p id="prescriptionsEmpty"></p>
+    </div>
+
     <!-- Products -->
     <div class="card">
       <h2>Products</h2>
@@ -118,7 +138,8 @@
           <div><label>Dosage form</label><input id="p_dosage_form"></div>
           <div><label>Category</label><input id="p_category" placeholder="drugs / cosmetics / ..."></div>
           <div><label>Image path</label><input id="p_image" placeholder="images/drugs/example.jpg"></div>
-          <div><label>Stock / الرصيد</label><input id="p_stock" type="number" step="1" min="0" value="0"></div>
+          <div><label>Stock / الرصيد (بالعلبة)</label><input id="p_stock" type="number" step="0.01" min="0" value="0"></div>
+          <div><label>عدد الشرايط في العلبة (اختياري)</label><input id="p_strips_per_box" type="number" step="1" min="0" placeholder="فارغ = البيع بالعلبة فقط"></div>
         </div>
         <p class="error" id="productError"></p>
         <p class="ok" id="productOk"></p>
@@ -128,7 +149,7 @@
       <div style="overflow-x:auto; margin-top:16px;">
         <table>
           <thead>
-            <tr><th>ID</th><th>Name</th><th>Company</th><th>Price</th><th>Form</th><th>Category</th><th>Stock</th><th></th></tr>
+            <tr><th>ID</th><th>Name</th><th>Company</th><th>Price</th><th>Form</th><th>Category</th><th>شرايط</th><th>Stock</th><th></th></tr>
           </thead>
           <tbody id="productsBody"></tbody>
         </table>
@@ -164,6 +185,16 @@ async function api(path, options = {}) {
   return data;
 }
 
+// Fetch an admin-protected image (prescription photo, transfer proof)
+// as a blob URL — a plain <img src> cannot send the Authorization
+// header, so the bytes are pulled with fetch and shown via object URL.
+async function fetchBlobURL(path) {
+  const res = await fetch(API + path, { headers: { 'Authorization': 'Bearer ' + token } });
+  if (res.status === 401 || res.status === 403) { logout(); throw new Error('Session expired — please log in again'); }
+  if (!res.ok) throw new Error('Image failed to load: ' + res.status);
+  return URL.createObjectURL(await res.blob());
+}
+
 function showAdmin() {
   document.getElementById('loginCard').classList.add('hidden');
   document.getElementById('adminArea').classList.remove('hidden');
@@ -172,6 +203,7 @@ function showAdmin() {
   loadProducts();
   loadMessages();
   loadReviews();
+  loadPrescriptions();
 }
 
 function logout() {
@@ -217,16 +249,31 @@ async function loadOrders() {
     empty.textContent = orders.length ? '' : 'No orders yet.';
     for (const o of orders) {
       const tr = document.createElement('tr');
-      const itemsText = o.items.map(i => `${i.trade_name} × ${i.quantity}`).join('<br>');
+      const itemsText = o.items.map(i => `${i.label || i.trade_name} × ${i.quantity}`).join('<br>');
+      let paymentHTML = '';
+      if (o.payment_method === 'vodafone_cash') {
+        paymentHTML = `<br><span class="vf-badge">📱 فودافون كاش</span>` +
+          (o.payer_number ? `<br><small>من محفظة: ${o.payer_number}</small>` : '') +
+          (o.proof_image ? '<br><img class="proof-thumb" alt="صورة التحويل" title="صورة التحويل">' : '');
+      }
       tr.innerHTML = `
         <td>${o.id}</td>
         <td>${o.customer_name}${o.email ? '<br><small>' + o.email + '</small>' : ''}</td>
         <td>${o.phone}</td>
         <td>${o.address}</td>
-        <td class="items-list">${itemsText}</td>
+        <td class="items-list">${itemsText}${paymentHTML}</td>
         <td>${o.total} EGP</td>
         <td>${o.created_at}</td>
         <td></td>`;
+      if (o.payment_method === 'vodafone_cash' && o.proof_image) {
+        const thumb = tr.querySelector('.proof-thumb');
+        fetchBlobURL('/api/admin/orders/' + o.id + '/proof')
+          .then(url => {
+            thumb.src = url;
+            thumb.addEventListener('click', () => window.open(url, '_blank'));
+          })
+          .catch(() => { thumb.alt = 'تعذر تحميل الصورة'; });
+      }
       const cell = tr.lastElementChild;
 
       const badge = document.createElement('span');
@@ -325,6 +372,74 @@ async function loadReviews() {
 }
 document.getElementById('refreshReviews').addEventListener('click', loadReviews);
 
+// --- Prescriptions (الروشتات) ---
+async function loadPrescriptions() {
+  const body = document.getElementById('prescriptionsBody');
+  const empty = document.getElementById('prescriptionsEmpty');
+  const badge = document.getElementById('rxNewBadge');
+  body.innerHTML = '';
+  try {
+    const requests = await api('/api/admin/prescriptions');
+    const newCount = requests.filter(r => r.status === 'new').length;
+    badge.textContent = newCount ? ('جديد: ' + newCount) : '';
+    badge.classList.toggle('hidden', !newCount);
+    empty.textContent = requests.length ? '' : 'لا توجد روشتات بعد.';
+    for (const r of requests) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td>${r.id}</td><td>${r.customer_name || ''}</td><td>${r.phone || ''}</td><td>${r.notes || ''}</td>`;
+      const imgTd = document.createElement('td');
+      (r.images || []).forEach((filename, idx) => {
+        const img = document.createElement('img');
+        img.className = 'rx-thumb';
+        img.alt = 'صورة الروشتة';
+        fetchBlobURL('/api/admin/prescriptions/' + r.id + '/image/' + idx)
+          .then(url => {
+            img.src = url;
+            img.addEventListener('click', () => window.open(url, '_blank'));
+          })
+          .catch(() => { img.alt = 'تعذر تحميل الصورة'; });
+        imgTd.appendChild(img);
+      });
+      tr.appendChild(imgTd);
+      const dateTd = document.createElement('td');
+      dateTd.textContent = r.created_at;
+      tr.appendChild(dateTd);
+      const statusTd = document.createElement('td');
+      const statusSpan = document.createElement('span');
+      statusSpan.className = 'rx-status' + (r.status === 'handled' ? ' handled' : '');
+      statusSpan.textContent = r.status === 'handled' ? 'تم التعامل' : 'جديدة';
+      statusTd.appendChild(statusSpan);
+      tr.appendChild(statusTd);
+      const actionsTd = document.createElement('td');
+      const toggleBtn = document.createElement('button');
+      toggleBtn.textContent = r.status === 'handled' ? 'إعادة كجديدة' : 'تم التعامل ✓';
+      toggleBtn.addEventListener('click', async () => {
+        await api('/api/admin/prescriptions/' + r.id, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: r.status === 'handled' ? 'new' : 'handled' }),
+        });
+        loadPrescriptions();
+      });
+      const delBtn = document.createElement('button');
+      delBtn.textContent = 'Delete';
+      delBtn.className = 'danger';
+      delBtn.addEventListener('click', async () => {
+        if (!confirm('حذف الروشتة رقم ' + r.id + '؟')) return;
+        await api('/api/admin/prescriptions/' + r.id, { method: 'DELETE' });
+        loadPrescriptions();
+      });
+      actionsTd.appendChild(toggleBtn);
+      actionsTd.appendChild(document.createTextNode(' '));
+      actionsTd.appendChild(delBtn);
+      tr.appendChild(actionsTd);
+      body.appendChild(tr);
+    }
+  } catch (ex) {
+    empty.textContent = ex.message;
+  }
+}
+document.getElementById('refreshPrescriptions').addEventListener('click', loadPrescriptions);
+
 // --- Products ---
 async function loadProducts() {
   const body = document.getElementById('productsBody');
@@ -332,7 +447,10 @@ async function loadProducts() {
   const products = await api('/api/admin/products');
   for (const p of products) {
     const tr = document.createElement('tr');
-    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td>`;
+    const stripsText = p.strips_per_box
+      ? `${p.strips_per_box} شرايط<br><small>الشريط: ${p.strip_price} EGP</small>`
+      : '—';
+    tr.innerHTML = `<td>${p.id}</td><td>${p.trade_name}</td><td>${p.company || ''}</td><td>${p.price_egp}</td><td>${p.dosage_form || ''}</td><td>${p.category || ''}</td><td>${stripsText}</td>`;
 
     // Inline stock (الرصيد) editor: type a value and press ✓ (or Enter),
     // or use − / + which save immediately — no need to open the edit form.
@@ -346,7 +464,7 @@ async function loadProducts() {
     const stockInput = document.createElement('input');
     stockInput.type = 'number';
     stockInput.min = '0';
-    stockInput.step = '1';
+    stockInput.step = '0.01';
     stockInput.className = 'stock-input';
     stockInput.value = currentStock;
     const plusBtn = document.createElement('button');
@@ -359,9 +477,11 @@ async function loadProducts() {
     savedMsg.className = 'stock-saved';
 
     const saveStock = async (value) => {
-      const n = Number(value);
-      if (!Number.isInteger(n) || n < 0) {
-        alert('الرصيد لازم يكون رقم صحيح صفر أو أكتر');
+      // Stock is in boxes and may be fractional (e.g. 1.33 boxes after
+      // strip sales) — any non-negative number with up to 2 decimals.
+      const n = Math.round(Number(value) * 100) / 100;
+      if (!Number.isFinite(n) || n < 0) {
+        alert('الرصيد لازم يكون رقم صفر أو أكتر');
         stockInput.value = currentStock;
         return;
       }
@@ -427,6 +547,7 @@ function fillProductForm(p) {
   document.getElementById('p_category').value = p.category || '';
   document.getElementById('p_image').value = p.image || '';
   document.getElementById('p_stock').value = p.stock ?? 0;
+  document.getElementById('p_strips_per_box').value = p.strips_per_box ?? '';
   document.getElementById('productSubmit').textContent = 'Save Changes';
   window.scrollTo({ top: document.getElementById('productForm').offsetTop - 80, behavior: 'smooth' });
 }
@@ -446,6 +567,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
   const ok = document.getElementById('productOk');
   err.textContent = ''; ok.textContent = '';
   const id = document.getElementById('p_id').value;
+  const stripsRaw = document.getElementById('p_strips_per_box').value;
   const payload = {
     trade_name: document.getElementById('p_trade_name').value,
     company: document.getElementById('p_company').value,
@@ -454,6 +576,7 @@ document.getElementById('productForm').addEventListener('submit', async (e) => {
     category: document.getElementById('p_category').value,
     image: document.getElementById('p_image').value,
     stock: Number(document.getElementById('p_stock').value),
+    strips_per_box: stripsRaw === '' ? null : Number(stripsRaw),
   };
   try {
     if (id) {

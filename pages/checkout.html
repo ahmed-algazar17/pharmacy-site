@@ -66,6 +66,13 @@
             font-size: 15px;
         }
 
+        /* Coming-soon payment methods: visible but greyed out and
+           not selectable. */
+        #payment option:disabled {
+            color: #9aa0a6;
+            background-color: #f1f1f1;
+        }
+
         .order-summary .total-line {
             display: flex;
             justify-content: space-between;
@@ -203,10 +210,21 @@
 
                 <label>Payment Method</label>
                 <select id="payment">
-                    <option value="cash">Cash on Delivery</option>
-                    <option value="credit">Credit / Debit Card</option>
-                    <option value="wallet">E-Wallet (Vodafone, Etisalat, etc.)</option>
+                    <option value="cod">الدفع عند الاستلام (Cash on Delivery)</option>
+                    <!-- The Vodafone Cash option is inserted here by script
+                         only when the backend config exposes a wallet number. -->
+                    <option value="paymob" id="paymobOption" disabled>الدفع بالبطاقة (Paymob) — قريبًا</option>
                 </select>
+
+                <div id="vfBox" style="display:none; background:#fdf3f3; border:1px solid #e60000; border-radius:10px; padding:15px; margin-top:15px;">
+                    <p style="margin:0 0 8px;"><strong>📱 Vodafone Cash</strong></p>
+                    <p style="margin:0 0 8px;">حوّل المبلغ بالظبط <strong id="vfTotal"></strong> على محفظة الصيدلية: <strong id="vfNumber"></strong></p>
+                    <p style="margin:0;">حوّل الأول، وبعدين كمّل الطلب واكتب رقم المحفظة اللي حوّلت منها:</p>
+                    <label>رقم المحفظة اللي حوّلت منها *</label>
+                    <input type="tel" id="payerNumber" placeholder="01xxxxxxxxx" dir="ltr">
+                    <label>صورة التحويل (اختياري)</label>
+                    <input type="file" id="proofImage" accept="image/jpeg,image/png,image/webp">
+                </div>
 
                 <button type="submit" class="btn-primary">Place Order</button>
             </form>
@@ -265,7 +283,8 @@
             orderContainer.innerHTML = "";
 
             cart.forEach(item => {
-                const itemTotal = item.price_egp * item.quantity;
+                const unitPrice = item.unit_price != null ? Number(item.unit_price) : Number(item.price_egp) || 0;
+                const itemTotal = unitPrice * item.quantity;
                 subtotal += itemTotal;
 
                 const div = document.createElement("div");
@@ -275,8 +294,8 @@
               <div style="display:flex;align-items:center;gap:10px;">
                   <img src="${assetURL(item.image)}" alt="${item.trade_name}" style="width:70px; height:70px; border-radius:8px;">
                   <div>
-                      <p><strong>${item.trade_name}</strong></p>
-                      <p>Qty: ${item.quantity}</p>
+                      <p><strong>${item.trade_name}${item.unit === 'strip' ? ' — شريط' : ''}</strong></p>
+                      <p>Qty: ${item.quantity} × ${unitPrice} EGP</p>
                   </div>
               </div>
               <p><strong>${itemTotal} EGP</strong></p>
@@ -292,6 +311,37 @@
             totalElement.textContent = `${total} EGP`;
         });
 
+        // 📱 Vodafone Cash: the option exists only when the backend
+        // config exposes the pharmacy's wallet number (VF_CASH_NUMBER).
+        let vfCashNumber = "";
+        function cartTotal() {
+            const items = JSON.parse(localStorage.getItem("cart")) || [];
+            const sub = items.reduce((sum, item) => sum + (item.unit_price != null ? Number(item.unit_price) : Number(item.price_egp) || 0) * item.quantity, 0);
+            return items.length ? sub + 25 : 0;
+        }
+        function refreshVfBox() {
+            const isVf = document.getElementById("payment").value === "vodafone_cash";
+            document.getElementById("vfBox").style.display = isVf ? "block" : "none";
+            if (isVf) {
+                document.getElementById("vfNumber").textContent = vfCashNumber;
+                document.getElementById("vfTotal").textContent = cartTotal() + " EGP";
+            }
+        }
+        fetch(window.API_BASE + "/api/config")
+            .then(r => r.ok ? r.json() : {})
+            .then(cfg => {
+                vfCashNumber = (cfg && cfg.vf_cash_number || "").trim();
+                if (!vfCashNumber) return;
+                const opt = document.createElement("option");
+                opt.value = "vodafone_cash";
+                opt.textContent = "📱 فودافون كاش (Vodafone Cash)";
+                const select = document.getElementById("payment");
+                select.insertBefore(opt, document.getElementById("paymobOption"));
+                refreshVfBox();
+            })
+            .catch(() => {});
+        document.getElementById("payment").addEventListener("change", refreshVfBox);
+
         // ✅ Handle Form Submission — sends the order to the backend API
         document.getElementById("checkoutForm").addEventListener("submit", async function (e) {
             e.preventDefault();
@@ -303,21 +353,47 @@
             }
 
             const fullAddress = document.getElementById("address").value + ", " + document.getElementById("city").value;
-            const order = {
+            const fields = {
                 name: document.getElementById("name").value,
                 email: document.getElementById("email").value,
                 phone: document.getElementById("phone").value,
                 address: fullAddress,
                 payment_method: document.getElementById("payment").value,
-                items: cartItems.map(item => ({ id: item.id, quantity: item.quantity }))
+                items: cartItems.map(item => ({ id: item.id, quantity: item.quantity, unit: item.unit || 'box' }))
             };
 
             try {
-                const response = await fetch(window.API_BASE + "/api/orders", {
-                    method: "POST",
-                    headers: Object.assign({ "Content-Type": "application/json" }, window.authHeaders ? authHeaders() : {}),
-                    body: JSON.stringify(order)
-                });
+                let response;
+                if (fields.payment_method === "vodafone_cash") {
+                    // Manual wallet payment: sender number is required,
+                    // and the optional screenshot rides along as multipart.
+                    const payer = document.getElementById("payerNumber").value.trim();
+                    if (!/^01[0125][0-9]{8}$/.test(payer)) {
+                        alert("من فضلك اكتب رقم محفظة فودافون كاش صحيح اللي حوّلت منه (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).");
+                        return;
+                    }
+                    const form = new FormData();
+                    form.append("name", fields.name);
+                    form.append("email", fields.email);
+                    form.append("phone", fields.phone);
+                    form.append("address", fields.address);
+                    form.append("payment_method", "vodafone_cash");
+                    form.append("payer_number", payer);
+                    form.append("items", JSON.stringify(fields.items));
+                    const proof = document.getElementById("proofImage").files[0];
+                    if (proof) form.append("proof", proof);
+                    response = await fetch(window.API_BASE + "/api/orders", {
+                        method: "POST",
+                        headers: Object.assign({}, window.authHeaders ? authHeaders() : {}),
+                        body: form
+                    });
+                } else {
+                    response = await fetch(window.API_BASE + "/api/orders", {
+                        method: "POST",
+                        headers: Object.assign({ "Content-Type": "application/json" }, window.authHeaders ? authHeaders() : {}),
+                        body: JSON.stringify(fields)
+                    });
+                }
                 const data = await response.json().catch(() => ({}));
                 if (!response.ok) throw new Error(data.error || "Order failed");
 

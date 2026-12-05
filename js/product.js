@@ -81,7 +81,9 @@
                     <div class="price">
                         <p><span>${product.price_egp} EGP</span></p>
                     </div>
+                    ${hasStrips(product) ? `<p class="detail-meta"><strong>بالشريط:</strong> العلبة فيها ${product.strips_per_box} شرايط — الشريط بـ ${stripPrice(product)} EGP</p>` : ''}
                     <p class="detail-stock">${stockBadgeHTML(product)}</p>
+                    ${unitPickerHTML(product, 'd')}
                     <div class="icon">
                         <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                             <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}

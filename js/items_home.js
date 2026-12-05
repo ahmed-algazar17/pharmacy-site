@@ -42,6 +42,8 @@ loadProducts()
 
                         ${stockBadgeHTML(product)}
 
+                        ${unitPickerHTML(product, 'h')}
+
                         <div class="icon">
                             <span class="btn_add_cart ${isInCart ? 'active' : ''} ${isInStock(product) ? '' : 'disabled'}" data-id="${product.id}">
                                 <i class="fa-solid fa-cart-shopping"></i>${isInCart ? 'Item In Cart' : 'add to cart'}

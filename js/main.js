@@ -23,11 +23,13 @@ loadProducts()
                             const productId = event.target.getAttribute('data-id')
                             const selecetedproduct = data.find(product => product.id == productId)
 
+                            if (!selecetedproduct) return
 
-
-                            if (selecetedproduct && !(Number(selecetedproduct.stock) > 0)) return
-
-                            addToCart(selecetedproduct)
+                            // Honor the card's unit picker (علبة / شريط)
+                            // when the card has one.
+                            const card = event.target.closest('.product')
+                            const pick = readUnitPicker(card)
+                            if (!addToCart(selecetedproduct, pick.unit, pick.quantity)) return
 
                             const allMatchingButtons = document.querySelectorAll(`.btn_add_cart[data-id="${productId}"]`)
 
@@ -40,16 +42,35 @@ loadProducts()
               })
        })
 
-function addToCart(product) {
+// Add a product to the cart in the chosen unit ('box' علبة by default,
+// or 'strip' شريط for strip-sold products) and quantity. Lines are
+// merged per product + unit and capped at the unit's availability
+// (whole boxes = floor(stock); strips = floor(stock × strips_per_box)).
+// Returns true when something was actually added.
+function addToCart(product, unit, quantity) {
 
-       // Out-of-stock products (stock 0 / unknown) cannot be added.
-       // Items already sitting in the cart are left untouched.
-       if (product && !(Number(product.stock) > 0)) return
+       if (!product) return false
+
+       unit = unit === 'strip' && hasStrips(product) ? 'strip' : 'box'
+       quantity = Math.max(1, parseInt(quantity, 10) || 1)
+
+       const available = availableForUnit(product, unit)
+       if (available <= 0) return false
 
        let cart = JSON.parse(localStorage.getItem('cart')) || []
-       cart.push({ ...product, quantity: 1 })
+       const existing = cart.find(item => item.id === product.id && (item.unit || 'box') === unit)
+       const inCart = existing ? existing.quantity : 0
+       const toAdd = Math.min(quantity, available - inCart)
+       if (toAdd <= 0) return false
+
+       if (existing) {
+              existing.quantity += toAdd
+       } else {
+              cart.push({ ...product, unit: unit, unit_price: unitPrice(product, unit), quantity: toAdd })
+       }
        localStorage.setItem('cart', JSON.stringify(cart))
        updateCart()
+       return true
 }
 function updateCart() {
        const cartItemContainer = document.getElementById("cart_items")
@@ -62,7 +83,8 @@ function updateCart() {
        cartItemContainer.innerHTML = "";
 
        cart.forEach((item, index) => {              
-              let total_price_item = item.price_egp * item.quantity;
+              const unit_price_item = item.unit_price != null ? Number(item.unit_price) : Number(item.price_egp) || 0;
+              let total_price_item = unit_price_item * item.quantity;
               total_price += total_price_item
               total_count += item.quantity
               
@@ -71,7 +93,7 @@ function updateCart() {
               <div class="item_cart">
                 <img src="${assetURL(item.image)}" alt="">
                 <div class="content">
-                    <h4>${item.trade_name}</h4>
+                    <h4>${item.trade_name}${item.unit === 'strip' ? ' <span class="unit-tag">شريط</span>' : ''}</h4>
                     <p class="price_cart">EG${total_price_item}</p>
                     <div class="quantity_control">
                         <button class="decrease_quantity" data-index="${index}">-</button>
@@ -128,7 +150,11 @@ count_item_header.innerHTML= total_count
 }
 function increaseQuantity(index){
        let cart = JSON.parse(localStorage.getItem('cart')) || []
-       cart[index].quantity += 1
+       const item = cart[index]
+       if (!item) return
+       // Never beyond the chosen unit's availability.
+       if (item.quantity >= availableForUnit(item, item.unit || 'box')) return
+       item.quantity += 1
        localStorage.setItem('cart' , JSON.stringify(cart))
        updateCart()
 }

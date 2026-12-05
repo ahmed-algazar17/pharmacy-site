@@ -72,6 +72,80 @@
         return Number(product && product.stock) > 0;
     };
 
+    // ---------------------------------------------------------------
+    // Selling by the strip (البيع بالشريط)
+    // Stock is denominated in BOXES and may be fractional (selling
+    // strips leaves fractions of a box). A product is sold by the
+    // strip only when strips_per_box (عدد الشرايط في العلبة) is set.
+    // ---------------------------------------------------------------
+    window.hasStrips = function (product) {
+        const perBox = Number(product && product.strips_per_box);
+        return Number.isInteger(perBox) && perBox > 0;
+    };
+
+    // Price of one strip: the API's strip_price when present, else the
+    // box price / strips per box rounded UP to the nearest 0.5 EGP.
+    window.stripPrice = function (product) {
+        if (!window.hasStrips(product)) return null;
+        if (product.strip_price != null && Number(product.strip_price) > 0) {
+            return Number(product.strip_price);
+        }
+        return Math.ceil(((Number(product.price_egp) || 0) / Number(product.strips_per_box)) * 2) / 2;
+    };
+
+    window.boxesAvailable = function (product) {
+        return Math.max(0, Math.floor(Number(product && product.stock) || 0));
+    };
+
+    window.stripsAvailable = function (product) {
+        if (!window.hasStrips(product)) return 0;
+        return Math.max(0, Math.floor((Number(product.stock) || 0) * Number(product.strips_per_box)));
+    };
+
+    window.unitPrice = function (product, unit) {
+        return unit === 'strip' && window.hasStrips(product)
+            ? window.stripPrice(product)
+            : (Number(product && product.price_egp) || 0);
+    };
+
+    window.availableForUnit = function (product, unit) {
+        return unit === 'strip' ? window.stripsAvailable(product) : window.boxesAvailable(product);
+    };
+
+    // Unit picker rendered on cards of strip-sold products: an
+    // علبة / شريط choice plus a quantity box. Empty string for
+    // box-only products. `prefix` keeps radio names unique per page.
+    window.unitPickerHTML = function (product, prefix) {
+        if (!window.hasStrips(product)) return '';
+        const name = 'unit-' + prefix + '-' + product.id;
+        return `
+            <div class="unit-picker">
+                <div class="unit-options">
+                    <label class="unit-option">
+                        <input type="radio" name="${name}" value="box" checked>
+                        <span>علبة</span><small>${product.price_egp} EGP</small>
+                    </label>
+                    <label class="unit-option">
+                        <input type="radio" name="${name}" value="strip">
+                        <span>شريط</span><small>${window.stripPrice(product)} EGP</small>
+                    </label>
+                </div>
+                <input type="number" class="unit-qty" value="1" min="1" step="1" aria-label="الكمية">
+            </div>
+        `;
+    };
+
+    // Read the unit + quantity chosen in a card's unit picker.
+    window.readUnitPicker = function (cardEl) {
+        if (!cardEl) return { unit: 'box', quantity: 1 };
+        const checked = cardEl.querySelector('.unit-picker input[type="radio"]:checked');
+        const qtyInput = cardEl.querySelector('.unit-picker .unit-qty');
+        return {
+            unit: checked && checked.value === 'strip' ? 'strip' : 'box',
+            quantity: Math.max(1, parseInt(qtyInput && qtyInput.value, 10) || 1)
+        };
+    };
+
     // Small availability badge rendered on product cards / detail page.
     window.stockBadgeHTML = function (product) {
         return window.isInStock(product)

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <title>اطلب بروشتة | DR / ESRAA ELALFY PHARMACY</title>
+    <link rel="icon" href="../images/logo2.png">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto&display=swap" rel="stylesheet">
+
+    <!-- Swiper + FontAwesome -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <style>
+        .rx-section { padding: 50px 20px 70px; background-color: #f7faff; }
+        .rx-card {
+            max-width: 640px; margin: 0 auto; background: #fff; border-radius: 15px;
+            box-shadow: 0 0 12px rgba(0,0,0,0.1); padding: 30px;
+        }
+        .rx-card h2 { color: #0077b6; margin-top: 0; text-align: center; }
+        .rx-card .rx-intro { text-align: center; color: #444; margin-bottom: 25px; }
+        .rx-card label { display: block; margin-top: 15px; font-weight: 600; }
+        .rx-card input[type="text"], .rx-card input[type="tel"], .rx-card textarea {
+            width: 100%; padding: 11px; margin-top: 7px; border: 1px solid #ccc;
+            border-radius: 8px; font-size: 15px; box-sizing: border-box;
+        }
+        .rx-previews { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+        .rx-preview { position: relative; width: 96px; height: 96px; }
+        .rx-preview img { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; border: 1px solid #ddd; }
+        .rx-preview button {
+            position: absolute; top: -8px; right: -8px; width: 24px; height: 24px;
+            border: none; border-radius: 50%; background: #c0392b; color: #fff;
+            cursor: pointer; font-size: 13px; line-height: 1;
+        }
+        .rx-submit {
+            display: block; width: 100%; margin-top: 25px; padding: 13px;
+            background: #0077b6; color: #fff; border: none; border-radius: 10px;
+            font-size: 17px; cursor: pointer; transition: 0.3s;
+        }
+        .rx-submit:hover { background: #005f87; }
+        .rx-error { color: #c0392b; font-weight: 600; min-height: 20px; margin-top: 12px; text-align: center; }
+        .rx-success {
+            display: none; background-color: #d4edda; color: #155724; padding: 16px;
+            border-radius: 10px; margin-top: 20px; font-weight: bold; text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- 🛒 CART -->
+    <div class="cart">
+        <div class="top_cart">
+            <h3>Cart Items : <span class="Count_item_cart">0</span></h3>
+            <span onclick="open_close_cart()" class="close_cart">
+                <i class="fa-regular fa-circle-xmark"></i>
+            </span>
+        </div>
+        <div class="items_in_cart" id="cart_items"></div>
+        <div class="bottom_cart">
+            <div class="total">
+                <p>Subtotal</p>
+                <p class="price_cart_total">50EG</p>
+            </div>
+            <div class="bottom_cart">
+                <a href="checkout.html" class="btn_cart btn">Checkout</a>
+                <span onclick="open_close_cart()" class="btn_cart trans_bg btn">Shop More</span>
+            </div>
+        </div>
+    </div>
+
+    <!--favorite-->
+    <div class="favorite">
+        <div class="top_favorite">
+            <h3>Favorite Items : <span class="Count_item_favorite">0</span></h3>
+            <span onclick="open_close_favorite()" class="close_favorite"> <i class="fa-regular fa-circle-xmark"></i></span>
+        </div>
+        <div class="items_in_favorite" id="favorite_items"></div>
+    </div>
+
+    <!-- 🧾 HEADER -->
+    <div class="header">
+        <div>
+            <img class="logo" src="../images/file_00000000d7d861f48d124e8eb4435ce9.png" />
+        </div>
+        <div class="header-middle-section">
+            <h1 style="color: white; font-size:50px; margin-bottom: 30px;">DR / ESRAA EL-ALFY PHARMACY</h1>
+            <span style="font-size: 25px;">WELCOME TO OUR PHARMACY</span>
+            <h3>YOUR BEST MEDICAL CONSULT</h3>
+        </div>
+        <div class="header-icons">
+            <div class="icon-box">
+                <a href="../index.html">
+                    <i class="fa-solid fa-house fa-2xl"></i>
+                </a>
+            </div>
+            <div onclick="open_close_favorite()" class="icon-box">
+                <a>
+                    <i class="fa-solid fa-heart fa-2xl"></i>
+                    <span class="count count-header-favorite">0</span>
+                </a>
+            </div>
+            <div onclick="open_close_cart()" class="icon-box">
+                <a>
+                    <i class="fa-solid fa-cart-shopping fa-2xl"></i>
+                    <span class="count count-item-header">0</span>
+                </a>
+            </div>
+            <div id="authButtons">
+            </div>
+        </div>
+    </div>
+
+    <!-- 📋 PRESCRIPTION REQUEST -->
+    <section class="rx-section">
+        <div class="rx-card">
+            <h2>📋 اطلب بروشتة</h2>
+            <p class="rx-intro">صوّر الروشتة وارفعها هنا، وهنجهز لك الأدوية ونكلمك للتأكيد والتوصيل.</p>
+
+            <form id="rxForm">
+                <label>الاسم *</label>
+                <input type="text" id="rxName" placeholder="اسمك بالكامل" required>
+
+                <label>رقم التليفون *</label>
+                <input type="tel" id="rxPhone" placeholder="01xxxxxxxxx" required>
+
+                <label>ملحوظات (اختياري)</label>
+                <textarea id="rxNotes" rows="3" placeholder="أي تفاصيل تحب تضيفها..."></textarea>
+
+                <label>صور الروشتة * (حتى 3 صور — JPG أو PNG أو WebP، بحد أقصى 8 ميجا للصورة)</label>
+                <input type="file" id="rxImages" accept="image/jpeg,image/png,image/webp" multiple>
+                <div class="rx-previews" id="rxPreviews"></div>
+
+                <p class="rx-error" id="rxError"></p>
+                <button type="submit" class="rx-submit">إرسال الطلب</button>
+            </form>
+
+            <div class="rx-success" id="rxSuccess"></div>
+        </div>
+    </section>
+
+    <!-- ⚪ FOOTER -->
+    <footer>
+        <div class="container">
+            <div class="big_row">
+                <img class="logo_footer" src="../images/logo_footer-removebg-preview.png" alt="">
+
+                <p>Healing is from Allah, care is from us — DR / ESRAA ELALFY PHARMACY © 2025</p>
+
+                <div class="icons_footer">
+                    <a href="tel:+201028491544" class="phone-link">
+                         <i class="fa-solid fa-phone"></i>
+                         <span class="phone-number-text">+20 1028491544</span>
+                    </a>
+                <a href="https://www.facebook.com/share/1FxM9NJsQE/" target="_blank"><i class="fa-brands fa-facebook-f"></i></a>
+
+                <a href="https://wa.me/201028491544" target="_blank"><i class="fa-brands fa-whatsapp"></i></a>
+
+                <a href="https://www.instagram.com/EsraaElAlfyPharmacy" target="_blank"><i class="fa-brands fa-instagram"></i></a>
+            </div>
+            </div>
+
+
+            <div class="row">
+                <H4>Find It Fast</H4>
+
+                <div class="links">
+                    <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>LOCAL DRUGS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>COSMOTICS </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>HAIR CARE </a>
+                    <a href="cosmetics.html"><i class="fa-solid fa-caret-right"></i>SKIN CARE </a>
+                    <a href="drugs.html"><i class="fa-solid fa-caret-right"></i>IMPORTED DRUGS </a>
+
+                </div>
+
+            </div>
+
+            <div class="row">
+                <H4>Quick Links</H4>
+
+                <div class="links">
+                    <a href="account.html"><i class="fa-solid fa-caret-right"></i>Your Account </a>
+                    <a href="returns.html"><i class="fa-solid fa-caret-right"></i>Return & Exchange</a>
+                    <a href="shipping.html"><i class="fa-solid fa-caret-right"></i>Shipping & Delivery</a>
+                    <a href="shipping.html#estimated-time"><i class="fa-solid fa-caret-right"></i>Estimated Delivery <Time></Time> </a>
+                    <a href="account.html#orders"><i class="fa-solid fa-caret-right"></i>Purchase History </a>
+
+                </div>
+
+            </div>
+
+            <div class="row">
+                <H4>Service us</H4>
+
+                <div class="links">
+                    <a href="contact.html"><i class="fa-solid fa-caret-right"></i>Support Center</a>
+                    <a href="terms.html"><i class="fa-solid fa-caret-right"></i>Terms & Conditions</a>
+                    <a href="privacy.html"><i class="fa-solid fa-caret-right"></i>Privacy Policy</a>
+                    <a href="contact.html"><i class="fa-solid fa-caret-right"></i>Help</a>
+                    <a href="faq.html"><i class="fa-solid fa-caret-right"></i>FAQs</a>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+        <div class="bottom_footer">
+            <div class="container">
+                <p>&copy; <span>DR / ESRAA EL-ALFY PHARAMACY.</span>AlL Rights Reserved.</p>
+
+                <div class="payment_img">
+                    <img src="../images/payment methods.png" alt="">
+                </div>
+            </div>
+        </div>
+
+    </footer>
+
+    <!--file JS-->
+    <script src="../js/products-data.js" defer></script>
+    <script src="../js/api.js" defer></script>
+    <script src="../js/main.js" defer></script>
+    <script>
+        // Prescription upload: keep the chosen files in a small list so
+        // they can be previewed and removed before sending. Max 3.
+        const rxFiles = [];
+        const rxInput = document.getElementById('rxImages');
+        const rxPreviews = document.getElementById('rxPreviews');
+        const rxError = document.getElementById('rxError');
+
+        function renderRxPreviews() {
+            rxPreviews.innerHTML = '';
+            rxFiles.forEach((file, index) => {
+                const wrap = document.createElement('div');
+                wrap.className = 'rx-preview';
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(file);
+                img.alt = file.name;
+                const remove = document.createElement('button');
+                remove.type = 'button';
+                remove.textContent = '×';
+                remove.title = 'حذف الصورة';
+                remove.addEventListener('click', () => {
+                    rxFiles.splice(index, 1);
+                    renderRxPreviews();
+                });
+                wrap.appendChild(img);
+                wrap.appendChild(remove);
+                rxPreviews.appendChild(wrap);
+            });
+        }
+
+        rxInput.addEventListener('change', () => {
+            rxError.textContent = '';
+            for (const file of rxInput.files) {
+                if (rxFiles.length >= 3) {
+                    rxError.textContent = 'أقصى عدد هو 3 صور.';
+                    break;
+                }
+                if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                    rxError.textContent = 'الصور لازم تكون JPG أو PNG أو WebP.';
+                    continue;
+                }
+                if (file.size > 8 * 1024 * 1024) {
+                    rxError.textContent = 'كل صورة بحد أقصى 8 ميجا.';
+                    continue;
+                }
+                rxFiles.push(file);
+            }
+            rxInput.value = '';
+            renderRxPreviews();
+        });
+
+        document.getElementById('rxForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            rxError.textContent = '';
+            const name = document.getElementById('rxName').value.trim();
+            const phone = document.getElementById('rxPhone').value.trim();
+            if (!name || !phone) {
+                rxError.textContent = 'من فضلك اكتب الاسم ورقم التليفون.';
+                return;
+            }
+            if (rxFiles.length === 0) {
+                rxError.textContent = 'من فضلك ارفع صورة الروشتة على الأقل (صورة واحدة).';
+                return;
+            }
+            const form = new FormData();
+            form.append('name', name);
+            form.append('phone', phone);
+            form.append('notes', document.getElementById('rxNotes').value.trim());
+            rxFiles.forEach(file => form.append('images', file));
+            try {
+                const response = await fetch(window.API_BASE + '/api/prescriptions', {
+                    method: 'POST',
+                    body: form
+                });
+                const data = await response.json().catch(() => ({}));
+                if (!response.ok) throw new Error(data.error || 'تعذر إرسال الطلب');
+                const success = document.getElementById('rxSuccess');
+                success.innerHTML = '✅ تم استلام طلب الروشتة بنجاح!<br>رقم الطلب: #' + data.request.id + '<br>هنكلمك قريب على رقم ' + phone + ' للتأكيد.';
+                success.style.display = 'block';
+                document.getElementById('rxForm').reset();
+                rxFiles.length = 0;
+                renderRxPreviews();
+                success.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } catch (err) {
+                rxError.textContent = err.message;
+            }
+        });
+    </script>
+
+</body>
+
+</html>
