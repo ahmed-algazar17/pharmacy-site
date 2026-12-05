@@ -25,6 +25,8 @@ window.BRANDS = {
     johnsons: { en: "Johnson's", ar: 'جونسون',    enRe: /johnson/i,       arRe: /جونسون/ },
     signal:   { en: 'Signal',    ar: 'سيجنال',    enRe: /signal/i,        arRe: /سيجنال/ },
     capixy:   { en: 'Capixy',    ar: 'كابيكسي',   enRe: /capixy/i,        arRe: /كابيكسي/ },
+    clear:    { en: 'Clear',     ar: 'كلير',      enRe: /\bclear\b/i,     arRe: /كلير/ },
+    nivea:    { en: 'Nivea',     ar: 'نيفيا',     enRe: /nivea/i,         arRe: /نيفيا/ },
 };
 
 // Line/type definitions: matched against the product name and dosage
